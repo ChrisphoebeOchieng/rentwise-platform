@@ -128,6 +128,9 @@ function LandlordDashboard() {
               <span className="landlord-eyebrow">YOUR RENTALS</span>
               <h2>Recent applications</h2>
             </div>
+            <button className="landlord-refresh" onClick={() => navigate("/portal/landlord/properties")}>
+              <Building2 size={15} /> Manage properties
+            </button>
             <button className="landlord-refresh" onClick={loadDashboard} disabled={loading}>
               <RefreshCw size={15} /> Refresh
             </button>
