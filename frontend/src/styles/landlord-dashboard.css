@@ -1,0 +1,414 @@
+.landlord-dashboard {
+  min-height: 100vh;
+  background: #f8f6f1;
+  color: #302820;
+  font-family: "DM Sans", sans-serif;
+}
+
+.landlord-header {
+  height: 76px;
+  padding: 0 6.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid #eee9e0;
+}
+
+.landlord-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #302820;
+  text-decoration: none;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+
+.landlord-brand__mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: #8c7046;
+  background: #f4eee4;
+  border-radius: 50%;
+}
+
+.landlord-brand__dot {
+  color: #b89a68;
+}
+
+.landlord-header__right,
+.landlord-user {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.landlord-user {
+  gap: 9px;
+  font-size: 13px;
+  color: #65594d;
+}
+
+.landlord-user__avatar {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9dfcf;
+  color: #755d3d;
+  font-weight: 600;
+}
+
+.landlord-signout,
+.landlord-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e8e0d5;
+  background: #fff;
+  color: #66594b;
+  border-radius: 6px;
+  padding: 10px 13px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.landlord-main {
+  width: min(1120px, 87%);
+  margin: 0 auto;
+  padding: 58px 0 28px;
+}
+
+.landlord-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 38px;
+}
+
+.landlord-eyebrow {
+  display: block;
+  color: #a0875d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 13px;
+}
+
+.landlord-heading h1 {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(38px, 5vw, 56px);
+  line-height: 0.98;
+  font-weight: 500;
+  letter-spacing: -1.2px;
+}
+
+.landlord-heading h1 em {
+  color: #9b8058;
+  font-weight: 500;
+}
+
+.landlord-heading p {
+  color: #81766a;
+  font-size: 13px;
+  margin: 17px 0 0;
+}
+
+.landlord-heading__accent {
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e5d8c4;
+  border-radius: 50%;
+  color: #c2a77a;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 30px;
+  letter-spacing: 2px;
+}
+
+.landlord-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 44px;
+}
+
+.landlord-metric {
+  background: #fff;
+  border: 1px solid #eee8de;
+  border-radius: 9px;
+  padding: 21px 22px 20px;
+}
+
+.landlord-metric__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #7d7165;
+  font-size: 12px;
+}
+
+.landlord-metric__icon {
+  color: #a58a5f;
+  background: #f7f2e9;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+}
+
+.landlord-metric strong {
+  display: block;
+  margin-top: 20px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 39px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.landlord-metric p {
+  margin: 9px 0 0;
+  color: #a0968b;
+  font-size: 11px;
+}
+
+.landlord-applications {
+  background: #fff;
+  border: 1px solid #eee8de;
+  border-radius: 9px;
+  padding: 28px;
+}
+
+.landlord-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.landlord-section-heading h2 {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.landlord-section-heading .landlord-eyebrow {
+  margin-bottom: 8px;
+}
+
+.landlord-refresh:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.landlord-empty {
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #8c8074;
+  border-top: 1px solid #f0ebe3;
+  padding: 24px;
+}
+
+.landlord-empty__icon {
+  color: #a58a5f;
+  background: #f7f2e9;
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin-bottom: 12px;
+}
+
+.landlord-empty h3 {
+  margin: 0;
+  color: #514438;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 23px;
+  font-weight: 500;
+}
+
+.landlord-empty p {
+  max-width: 360px;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 8px 0 0;
+}
+
+.landlord-table-wrap {
+  overflow-x: auto;
+}
+
+.landlord-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.landlord-table th {
+  padding: 13px 12px;
+  color: #9a8e81;
+  background: #faf8f4;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.landlord-table td {
+  padding: 17px 12px;
+  border-bottom: 1px solid #f0ebe4;
+  color: #64584c;
+  white-space: nowrap;
+}
+
+.landlord-table td strong,
+.landlord-table td span:not(.landlord-status) {
+  display: block;
+}
+
+.landlord-table td strong {
+  color: #44382e;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.landlord-table td span:not(.landlord-status) {
+  color: #9a8e81;
+  font-size: 11px;
+}
+
+.landlord-status {
+  display: inline-block;
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: #f7f0e2;
+  color: #987641;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.landlord-status--approved,
+.landlord-status--accepted {
+  background: #edf4eb;
+  color: #62805c;
+}
+
+.landlord-status--rejected {
+  background: #f8eaea;
+  color: #a45d5d;
+}
+
+.landlord-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 17px;
+  margin-bottom: 20px;
+  background: #fff3f0;
+  border: 1px solid #f0d4cc;
+  border-radius: 7px;
+  color: #995b50;
+  font-size: 13px;
+}
+
+.landlord-error button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.landlord-footer {
+  display: flex;
+  justify-content: space-between;
+  color: #a69a8d;
+  font-size: 11px;
+  padding: 24px 2px 0;
+}
+
+@media (max-width: 900px) {
+  .landlord-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .landlord-header {
+    padding: 0 5%;
+  }
+
+  .landlord-user > span:last-child {
+    display: none;
+  }
+
+  .landlord-header__right {
+    gap: 10px;
+  }
+
+  .landlord-signout {
+    padding: 9px;
+  }
+
+  .landlord-main {
+    width: 90%;
+    padding-top: 38px;
+  }
+
+  .landlord-heading__accent {
+    display: none;
+  }
+
+  .landlord-heading h1 {
+    font-size: 43px;
+  }
+
+  .landlord-metrics {
+    gap: 10px;
+  }
+
+  .landlord-metric {
+    padding: 16px;
+  }
+
+  .landlord-metric__top {
+    align-items: flex-start;
+    font-size: 11px;
+  }
+
+  .landlord-metric strong {
+    font-size: 34px;
+  }
+
+  .landlord-applications {
+    padding: 18px 14px;
+  }
+
+  .landlord-section-heading h2 {
+    font-size: 25px;
+  }
+
+  .landlord-footer {
+    gap: 10px;
+  }
+}

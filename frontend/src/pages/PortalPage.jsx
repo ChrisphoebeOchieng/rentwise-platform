@@ -3,6 +3,7 @@ import { ArrowRight, House, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getRoleRoute } from "../routes/roleRoutes";
 import TenantDashboard from "./TenantDashboard";
+import LandlordDashboard from "./LandlordDashboard";
 import "../styles/auth.css";
 
 function PortalPage() {
@@ -18,6 +19,10 @@ function PortalPage() {
 
   if (user.role.toLowerCase() === "tenant") {
     return <TenantDashboard />;
+  }
+
+  if (user.role.toLowerCase() === "landlord") {
+    return <LandlordDashboard />;
   }
 
   function handleLogout() {
