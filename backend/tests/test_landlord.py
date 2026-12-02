@@ -197,3 +197,179 @@ def test_new_landlord_receives_empty_dashboard(client, app):
     }
 
     assert response.json["recent_applications"] == []
+
+
+def test_landlord_can_list_only_their_properties(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord",
+            "List Landlord",
+            "list-landlord@test.com",
+            "0700000011",
+        )
+        other_landlord = create_user(
+            "Landlord",
+            "Other List Landlord",
+            "other-list-landlord@test.com",
+            "0700000012",
+        )
+
+        own_property = create_property(landlord, "My Property")
+        own_property_id = own_property.property_id
+        create_property(other_landlord, "Someone Else's Property")
+
+        headers = login_headers(landlord)
+
+    response = client.get("/api/landlord/properties", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json["success"] is True
+    assert response.json["total"] == 1
+    assert response.json["properties"][0]["property_id"] == own_property_id
+    assert response.json["properties"][0]["property_name"] == "My Property"
+
+
+def test_landlord_can_create_property(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord",
+            "Create Landlord",
+            "create-landlord@test.com",
+            "0700000013",
+        )
+        headers = login_headers(landlord)
+
+    response = client.post(
+        "/api/landlord/properties",
+        headers=headers,
+        json={
+            "property_name": "Modern Apartment",
+            "property_type": "Apartment",
+            "location": "Westlands, Nairobi",
+            "description": "A modern two-bedroom apartment.",
+            "monthly_rent": "65000",
+            "bedrooms": 2,
+            "bathrooms": 2,
+            "floor_area": "90",
+            "furnished": True,
+            "amenities": ["Parking", "Water"],
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json["success"] is True
+
+    property_data = response.json["property"]
+
+    assert property_data["property_name"] == "Modern Apartment"
+    assert property_data["monthly_rent"] == "65000.00"
+    assert property_data["bedrooms"] == 2
+    assert property_data["bathrooms"] == 2
+    assert property_data["furnished"] is True
+    assert property_data["amenities"] == ["Parking", "Water"]
+    assert property_data["availability_status"] == "available"
+
+    with app.app_context():
+        saved_property = db.session.get(
+            Property,
+            property_data["property_id"],
+        )
+
+        assert saved_property is not None
+        assert saved_property.owner_id == landlord.user_id
+
+
+def test_create_property_ignores_client_owner_id(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord",
+            "Owner Landlord",
+            "owner-landlord@test.com",
+            "0700000014",
+        )
+        another_landlord = create_user(
+            "Landlord",
+            "Another Owner",
+            "another-owner@test.com",
+            "0700000015",
+        )
+        headers = login_headers(landlord)
+        another_landlord_id = another_landlord.user_id
+
+    response = client.post(
+        "/api/landlord/properties",
+        headers=headers,
+        json={
+            "owner_id": another_landlord_id,
+            "property_name": "Secure Property",
+            "property_type": "House",
+            "location": "Karen, Nairobi",
+            "monthly_rent": "80000",
+        },
+    )
+
+    assert response.status_code == 201
+
+    with app.app_context():
+        saved_property = db.session.get(
+            Property,
+            response.json["property"]["property_id"],
+        )
+
+        assert saved_property.owner_id == landlord.user_id
+        assert saved_property.owner_id != another_landlord.user_id
+
+
+def test_create_property_rejects_invalid_rent(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord",
+            "Invalid Rent Landlord",
+            "invalid-rent@test.com",
+            "0700000016",
+        )
+        headers = login_headers(landlord)
+
+    response = client.post(
+        "/api/landlord/properties",
+        headers=headers,
+        json={
+            "property_name": "Invalid Property",
+            "property_type": "Apartment",
+            "location": "Kilimani, Nairobi",
+            "monthly_rent": "-1000",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json["success"] is False
+
+
+def test_tenant_cannot_manage_landlord_properties(client, app):
+    with app.app_context():
+        tenant = create_user(
+            "Tenant",
+            "Property Management Tenant",
+            "property-management-tenant@test.com",
+            "0700000017",
+        )
+        headers = login_headers(tenant)
+
+    list_response = client.get(
+        "/api/landlord/properties",
+        headers=headers,
+    )
+
+    create_response = client.post(
+        "/api/landlord/properties",
+        headers=headers,
+        json={
+            "property_name": "Tenant Property",
+            "property_type": "Apartment",
+            "location": "Nairobi",
+            "monthly_rent": "40000",
+        },
+    )
+
+    assert list_response.status_code == 403
+    assert create_response.status_code == 403
