@@ -33,6 +33,7 @@ def serialize_property(property_record, include_owner=False):
         "furnished": property_record.furnished,
         "amenities": property_record.amenities or [],
         "availability_status": property_record.availability_status,
+        "approval_status": property_record.approval_status,
         "primary_image": images[0].image_url if images else None,
         "images": [
             {
@@ -119,6 +120,7 @@ def list_properties():
             }), 400
 
     query = Property.query.filter(
+        Property.approval_status == "approved",
         Property.availability_status == "available"
     )
 
@@ -194,6 +196,7 @@ def property_details(property_id):
 
     if (
         not property_record
+        or property_record.approval_status != "approved"
         or property_record.availability_status != "available"
     ):
         return jsonify({
@@ -225,6 +228,7 @@ def submit_application(property_id):
 
     if (
         not property_record
+        or property_record.approval_status != "approved"
         or property_record.availability_status != "available"
     ):
         return jsonify({

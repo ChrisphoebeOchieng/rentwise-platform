@@ -59,6 +59,13 @@ class Property(db.Model):
         nullable=False
     )
 
+    approval_status = db.Column(
+        db.String(20),
+        default="pending",
+        server_default="pending",
+        nullable=False
+    )
+
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

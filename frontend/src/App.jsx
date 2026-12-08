@@ -7,7 +7,13 @@ import PortalPage from "./pages/PortalPage";
 import PropertyListingsPage from "./pages/PropertyListingsPage";
 import PropertyDetailsPage from "./pages/PropertyDetailsPage";
 import LandlordPropertiesPage from "./pages/LandlordPropertiesPage";
+import AdminLayout from "./components/admin/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminPropertiesPage from "./pages/admin/AdminPropertiesPage";
+import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import { getRoleRoute } from "./routes/roleRoutes";
 
 function AppRoutes() {
   const { user, loading } = useAuth();
@@ -21,9 +27,39 @@ function AppRoutes() {
       <Route path="/" element={<HomePage />} />
       <Route path="/properties" element={<PropertyListingsPage />} />
       <Route path="/properties/:propertyId" element={<PropertyDetailsPage />} />
-      <Route path="/portal/landlord/properties" element={<ProtectedRoute><LandlordPropertiesPage /></ProtectedRoute>} />
-      <Route path="/login" element={user ? <Navigate to="/portal/tenant" replace /> : <LoginPage />} />
-      <Route path="/register" element={user ? <Navigate to="/portal/tenant" replace /> : <RegisterPage />} />
+
+      <Route
+        path="/portal/landlord/properties"
+        element={
+          <ProtectedRoute allowedRoles={["Landlord"]}>
+            <LandlordPropertiesPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/portal/administrator"
+        element={
+          <ProtectedRoute allowedRoles={["Administrator"]}>
+            <AdminLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<AdminDashboard />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="properties" element={<AdminPropertiesPage />} />
+        <Route path="applications" element={<AdminApplicationsPage />} />
+      </Route>
+
+      <Route
+        path="/login"
+        element={user ? <Navigate to={getRoleRoute(user.role)} replace /> : <LoginPage />}
+      />
+      <Route
+        path="/register"
+        element={user ? <Navigate to={getRoleRoute(user.role)} replace /> : <RegisterPage />}
+      />
+
       <Route
         path="/portal/:role"
         element={
@@ -32,6 +68,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

@@ -7,6 +7,7 @@ from app.auth.routes import auth_bp
 from app.routes.tenant import tenant_bp
 from app.routes.properties import properties_bp
 from app.routes.landlord import landlord_bp
+from app.routes.admin import admin_bp
 
 
 def create_app(config_class=Config):
@@ -23,6 +24,7 @@ def create_app(config_class=Config):
     app.register_blueprint(tenant_bp)
     app.register_blueprint(properties_bp)
     app.register_blueprint(landlord_bp)
+    app.register_blueprint(admin_bp)
 
     @app.get("/api/health")
     def health_check():

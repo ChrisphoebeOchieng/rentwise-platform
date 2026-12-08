@@ -171,6 +171,7 @@ def serialize_landlord_property(property_record):
         "furnished": property_record.furnished,
         "amenities": property_record.amenities or [],
         "availability_status": property_record.availability_status,
+        "approval_status": property_record.approval_status,
         "primary_image": images[0].image_url if images else None,
         "created_at": (
             property_record.created_at.isoformat()
@@ -308,6 +309,7 @@ def create_landlord_property():
         furnished=furnished,
         amenities=[item.strip() for item in amenities],
         availability_status="available",
+        approval_status="pending",
     )
 
     db.session.add(property_record)
