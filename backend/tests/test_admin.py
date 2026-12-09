@@ -173,3 +173,180 @@ def test_moderation_history_returns_all_decisions(client, admin_setup):
         "approved",
         "rejected",
     }
+
+
+@pytest.fixture
+def application_setup(client):
+    from app.models import Application
+
+    admin_role = Role.query.filter_by(role_name="Administrator").first()
+    landlord_role = Role.query.filter_by(role_name="Landlord").first()
+    tenant_role = Role.query.filter_by(role_name="Tenant").first()
+
+    admin = User(
+        role_id=admin_role.role_id,
+        full_name="Application Admin",
+        email="appadmin@test.com",
+        password_hash="test-password",
+        is_active=True,
+    )
+    landlord = User(
+        role_id=landlord_role.role_id,
+        full_name="Application Landlord",
+        email="applandlord@test.com",
+        password_hash="test-password",
+        is_active=True,
+    )
+    tenant = User(
+        role_id=tenant_role.role_id,
+        full_name="Test Applicant",
+        email="applicant@test.com",
+        phone_number="0712345678",
+        password_hash="test-password",
+        is_active=True,
+    )
+
+    db.session.add_all([admin, landlord, tenant])
+    db.session.commit()
+
+    property_record = Property(
+        owner_id=landlord.user_id,
+        property_name="Applicant Test Apartment",
+        property_type="Apartment",
+        location="Kilimani, Nairobi",
+        description="Application test property",
+        monthly_rent=50000,
+        bedrooms=2,
+        bathrooms=1,
+        furnished=False,
+        amenities=["Parking"],
+        availability_status="available",
+        approval_status="approved",
+    )
+    db.session.add(property_record)
+    db.session.commit()
+
+    application = Application(
+        property_id=property_record.property_id,
+        applicant_id=tenant.user_id,
+        application_status="pending",
+    )
+    db.session.add(application)
+    db.session.commit()
+
+    return admin, landlord, tenant, property_record, application
+
+
+def test_admin_can_list_and_search_applications(client, application_setup):
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    response = client.get(
+        "/api/admin/applications?status=pending&search=Applicant",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    result = response.json["applications"][0]
+    assert result["applicant"]["email"] == "applicant@test.com"
+    assert result["property"]["property_name"] == "Applicant Test Apartment"
+
+
+def test_admin_can_view_application_details(client, application_setup):
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    response = client.get(
+        f"/api/admin/applications/{application.application_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json["application"]["application_id"] == application.application_id
+    assert response.json["application"]["tenancy"] is None
+
+
+def test_admin_can_approve_application_and_notify_tenant(client, application_setup):
+    from app.models import Notification
+
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    response = client.patch(
+        f"/api/admin/applications/{application.application_id}/review",
+        headers=headers,
+        json={
+            "application_status": "approved",
+            "review_comments": "Your application has been approved.",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json["application"]["application_status"] == "approved"
+    assert response.json["application"]["review_comments"] == (
+        "Your application has been approved."
+    )
+
+    notification = Notification.query.filter_by(user_id=tenant.user_id).first()
+    assert notification is not None
+    assert notification.notification_type == "application"
+    assert "approved" in notification.message
+
+
+def test_admin_can_reject_application_and_notify_tenant(client, application_setup):
+    from app.models import Notification
+
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    response = client.patch(
+        f"/api/admin/applications/{application.application_id}/review",
+        headers=headers,
+        json={
+            "application_status": "rejected",
+            "review_comments": "Required documents were incomplete.",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json["application"]["application_status"] == "rejected"
+    assert Notification.query.filter_by(user_id=tenant.user_id).count() == 1
+
+
+def test_admin_cannot_review_application_twice(client, application_setup):
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    first = client.patch(
+        f"/api/admin/applications/{application.application_id}/review",
+        headers=headers,
+        json={"application_status": "approved"},
+    )
+    second = client.patch(
+        f"/api/admin/applications/{application.application_id}/review",
+        headers=headers,
+        json={"application_status": "rejected"},
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 409
+
+
+def test_admin_application_review_rejects_invalid_status(client, application_setup):
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    response = client.patch(
+        f"/api/admin/applications/{application.application_id}/review",
+        headers=headers,
+        json={"application_status": "cancelled"},
+    )
+
+    assert response.status_code == 400
+    assert application.application_status == "pending"
+
+
+def test_admin_application_endpoints_require_authentication(client):
+    response = client.get("/api/admin/applications")
+    assert response.status_code == 401

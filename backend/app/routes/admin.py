@@ -10,6 +10,7 @@ from app.models import (
     Property,
     PropertyImage,
     Application,
+    Notification,
     PropertyModeration,
 )
 from app.auth.decorators import roles_required
@@ -400,14 +401,70 @@ def get_property_moderation_history(property_id):
     }), 200
 
 
+
+
+def serialize_admin_application(item):
+    tenancy = item.tenancy
+
+    return {
+        "application_id": item.application_id,
+        "application_status": item.application_status,
+        "application_date": (
+            item.application_date.isoformat()
+            if item.application_date else None
+        ),
+        "review_comments": item.review_comments,
+        "applicant": {
+            "user_id": item.applicant.user_id,
+            "full_name": item.applicant.full_name,
+            "email": item.applicant.email,
+            "phone_number": item.applicant.phone_number,
+        },
+        "property": {
+            "property_id": item.property.property_id,
+            "property_name": item.property.property_name,
+            "property_type": item.property.property_type,
+            "location": item.property.location,
+            "monthly_rent": str(item.property.monthly_rent),
+        },
+        "tenancy": {
+            "tenancy_id": tenancy.tenancy_id,
+            "tenancy_status": tenancy.tenancy_status,
+        } if tenancy else None,
+    }
+
+
 @admin_bp.get("/applications")
 @roles_required("Administrator")
 def get_all_applications():
     status = request.args.get("status", "").strip().lower()
-    query = Application.query
+    search = request.args.get("search", "").strip()
+
+    allowed_statuses = {"", "pending", "approved", "rejected"}
+
+    if status not in allowed_statuses:
+        return jsonify({
+            "success": False,
+            "message": "Invalid application status filter.",
+        }), 400
+
+    query = Application.query.join(Application.applicant).join(
+        Application.property
+    )
 
     if status:
-        query = query.filter_by(application_status=status)
+        query = query.filter(
+            Application.application_status == status
+        )
+
+    if search:
+        term = f"%{search}%"
+        query = query.filter(or_(
+            User.full_name.ilike(term),
+            User.email.ilike(term),
+            Property.property_name.ilike(term),
+            Property.location.ilike(term),
+        ))
 
     applications = query.order_by(
         Application.application_date.desc()
@@ -416,16 +473,98 @@ def get_all_applications():
     return jsonify({
         "success": True,
         "total": len(applications),
-        "applications": [{
-            "application_id": item.application_id,
-            "application_status": item.application_status,
-            "application_date": (
-                item.application_date.isoformat()
-                if item.application_date else None
-            ),
-            "applicant": item.applicant.full_name,
-            "applicant_email": item.applicant.email,
-            "property": item.property.property_name,
-            "property_location": item.property.location
-        } for item in applications]
+        "applications": [
+            serialize_admin_application(item)
+            for item in applications
+        ],
     }), 200
+
+
+@admin_bp.get("/applications/<int:application_id>")
+@roles_required("Administrator")
+def get_admin_application(application_id):
+    application = db.session.get(Application, application_id)
+
+    if not application:
+        return jsonify({
+            "success": False,
+            "message": "Application not found.",
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "application": serialize_admin_application(application),
+    }), 200
+
+
+@admin_bp.patch("/applications/<int:application_id>/review")
+@roles_required("Administrator")
+def review_admin_application(application_id):
+    application = db.session.get(Application, application_id)
+
+    if not application:
+        return jsonify({
+            "success": False,
+            "message": "Application not found.",
+        }), 404
+
+    if application.application_status != "pending":
+        return jsonify({
+            "success": False,
+            "message": "Only pending applications can be reviewed.",
+        }), 409
+
+    data = request.get_json(silent=True) or {}
+    status = data.get("application_status")
+    comments = data.get("review_comments", "")
+
+    if not isinstance(status, str):
+        return jsonify({
+            "success": False,
+            "message": "Application status must be approved or rejected.",
+        }), 400
+
+    status = status.strip().lower()
+
+    if status not in {"approved", "rejected"}:
+        return jsonify({
+            "success": False,
+            "message": "Application status must be approved or rejected.",
+        }), 400
+
+    if comments is not None and not isinstance(comments, str):
+        return jsonify({
+            "success": False,
+            "message": "Review comments must be text.",
+        }), 400
+
+    comments = (comments or "").strip() or None
+
+    application.application_status = status
+    application.review_comments = comments
+
+    notification = Notification(
+        user_id=application.applicant_id,
+        message=(
+            f"Your rental application for "
+            f"{application.property.property_name} has been {status}."
+        ),
+        notification_type="application",
+    )
+
+    try:
+        db.session.add(notification)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "message": f"Application {status} successfully.",
+            "application": serialize_admin_application(application),
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "message": "Unable to review application.",
+        }), 500
