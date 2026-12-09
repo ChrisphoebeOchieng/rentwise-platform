@@ -4,7 +4,7 @@ from decimal import Decimal
 from flask_jwt_extended import create_access_token
 
 from app.extensions import db
-from app.models import Application, Property, PropertyImage, Role, Tenancy, User
+from app.models import Application, Notification, Property, PropertyImage, Role, Tenancy, User
 
 
 def create_user(role_name, full_name, email, phone_number):
@@ -713,3 +713,446 @@ def test_tenant_cannot_manage_landlord_images(client, app):
     )
 
     assert response.status_code == 403
+
+
+def test_landlord_can_only_list_applications_for_owned_properties(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Applications Owner", "applications-owner@test.com", "0700000101"
+        )
+        other_landlord = create_user(
+            "Landlord", "Other Applications Owner", "other-applications@test.com", "0700000102"
+        )
+        tenant = create_user(
+            "Tenant", "Applications Tenant", "applications-tenant@test.com", "0700000103"
+        )
+        own_property = create_property(landlord, "My Rental")
+        other_property = create_property(other_landlord, "Other Rental")
+        own_application = create_application(own_property, tenant)
+        create_application(other_property, tenant)
+        own_id = own_application.application_id
+        headers = login_headers(landlord)
+
+    response = client.get("/api/landlord/applications", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["applications"][0]["application_id"] == own_id
+
+
+def test_landlord_cannot_view_or_review_another_landlords_application(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Non Owner", "application-nonowner@test.com", "0700000104"
+        )
+        other_landlord = create_user(
+            "Landlord", "Application Owner", "application-owner@test.com", "0700000105"
+        )
+        tenant = create_user(
+            "Tenant", "Protected Applicant", "protected-applicant@test.com", "0700000106"
+        )
+        property_record = create_property(other_landlord)
+        application = create_application(property_record, tenant)
+        application_id = application.application_id
+        headers = login_headers(landlord)
+
+    detail = client.get(
+        f"/api/landlord/applications/{application_id}",
+        headers=headers,
+    )
+    review = client.patch(
+        f"/api/landlord/applications/{application_id}/review",
+        headers=headers,
+        json={"application_status": "approved"},
+    )
+
+    assert detail.status_code == 404
+    assert review.status_code == 404
+
+    with app.app_context():
+        application = db.session.get(Application, application_id)
+        assert application.application_status == "pending"
+
+
+def test_landlord_can_review_owned_application_and_notify_tenant(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Review Owner", "review-owner@test.com", "0700000107"
+        )
+        tenant = create_user(
+            "Tenant", "Review Tenant", "review-tenant@test.com", "0700000108"
+        )
+        property_record = create_property(landlord, "Review Rental")
+        application = create_application(property_record, tenant)
+        application_id = application.application_id
+        tenant_id = tenant.user_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/applications/{application_id}/review",
+        headers=headers,
+        json={
+            "application_status": "approved",
+            "review_comments": "Your application has been accepted.",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json["application"]["application_status"] == "approved"
+
+    with app.app_context():
+        application = db.session.get(Application, application_id)
+        assert application.review_comments == "Your application has been accepted."
+        notification = Notification.query.filter_by(
+            user_id=tenant_id,
+            notification_type="application",
+        ).first()
+        assert notification is not None
+        assert "approved" in notification.message
+
+
+def test_landlord_cannot_review_application_twice(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Repeat Review Owner", "repeat-review@test.com", "0700000109"
+        )
+        tenant = create_user(
+            "Tenant", "Repeat Review Tenant", "repeat-tenant@test.com", "0700000110"
+        )
+        property_record = create_property(landlord)
+        application = create_application(property_record, tenant, status="approved")
+        application_id = application.application_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/applications/{application_id}/review",
+        headers=headers,
+        json={"application_status": "rejected"},
+    )
+
+    assert response.status_code == 409
+
+
+# ---------------------------------------------------------
+# Landlord tenancy management tests
+# ---------------------------------------------------------
+
+def create_approved_application(landlord, tenant, property_name="Tenancy Home"):
+    property_record = create_property(landlord, property_name)
+    application = create_application(property_record, tenant, status="approved")
+    return property_record, application
+
+
+def test_landlord_can_create_tenancy_and_notify_tenant(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Tenancy Owner", "tenancy-owner@test.com", "0700000201")
+        tenant = create_user("Tenant", "Tenancy Tenant", "tenancy-tenant@test.com", "0700000202")
+        property_record, application = create_approved_application(landlord, tenant)
+        application_id = application.application_id
+        property_id = property_record.property_id
+        tenant_id = tenant.user_id
+        headers = login_headers(landlord)
+
+    response = client.post(
+        "/api/landlord/tenancies",
+        headers=headers,
+        json={
+            "application_id": application_id,
+            "start_date": "2027-01-01",
+            "end_date": "2027-12-31",
+            "monthly_rent": "50000",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json["tenancy"]["tenant"]["user_id"] == tenant_id
+    assert response.json["tenancy"]["monthly_rent"] == "50000.00"
+
+    with app.app_context():
+        property_record = db.session.get(Property, property_id)
+        assert property_record.availability_status == "unavailable"
+        notification = Notification.query.filter_by(
+            user_id=tenant_id,
+            notification_type="tenancy",
+        ).first()
+        assert notification is not None
+        assert "created" in notification.message.lower()
+
+
+def test_landlord_cannot_create_tenancy_from_pending_application(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Pending Owner", "pending-owner@test.com", "0700000203")
+        tenant = create_user("Tenant", "Pending Tenant", "pending-tenant@test.com", "0700000204")
+        property_record = create_property(landlord)
+        application = create_application(property_record, tenant)
+        headers = login_headers(landlord)
+        application_id = application.application_id
+
+    response = client.post(
+        "/api/landlord/tenancies",
+        headers=headers,
+        json={"application_id": application_id, "start_date": "2027-01-01"},
+    )
+
+    assert response.status_code == 409
+
+
+def test_landlord_cannot_create_duplicate_tenancy(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Duplicate Owner", "duplicate-owner@test.com", "0700000205")
+        tenant = create_user("Tenant", "Duplicate Tenant", "duplicate-tenant@test.com", "0700000206")
+        _, application = create_approved_application(landlord, tenant)
+        headers = login_headers(landlord)
+        application_id = application.application_id
+
+    payload = {"application_id": application_id, "start_date": "2027-01-01"}
+    first = client.post("/api/landlord/tenancies", headers=headers, json=payload)
+    second = client.post("/api/landlord/tenancies", headers=headers, json=payload)
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+
+
+def test_landlord_cannot_access_another_landlords_tenancy(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Private Owner", "private-owner@test.com", "0700000207")
+        other = create_user("Landlord", "Other Owner", "other-owner@test.com", "0700000208")
+        tenant = create_user("Tenant", "Private Tenant", "private-tenant@test.com", "0700000209")
+        _, application = create_approved_application(other, tenant)
+        tenancy = Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("45000"),
+            tenancy_status="active",
+        )
+        db.session.add(tenancy)
+        db.session.commit()
+        tenancy_id = tenancy.tenancy_id
+        headers = login_headers(landlord)
+
+    detail = client.get(f"/api/landlord/tenancies/{tenancy_id}", headers=headers)
+    update = client.patch(
+        f"/api/landlord/tenancies/{tenancy_id}/status",
+        headers=headers,
+        json={"tenancy_status": "ended"},
+    )
+
+    assert detail.status_code == 404
+    assert update.status_code == 404
+
+
+def test_landlord_can_list_and_filter_tenancies(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "List Owner", "list-tenancy@test.com", "0700000210")
+        tenant = create_user("Tenant", "List Tenant", "list-tenant@test.com", "0700000211")
+        _, application = create_approved_application(landlord, tenant)
+        tenancy = Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("45000"),
+            tenancy_status="active",
+        )
+        db.session.add(tenancy)
+        db.session.commit()
+        headers = login_headers(landlord)
+
+    response = client.get("/api/landlord/tenancies?status=active&search=List", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["stats"]["active"] == 1
+    assert response.json["tenancies"][0]["tenant"]["full_name"] == "List Tenant"
+
+
+def test_landlord_can_update_tenancy_terms_and_notify_tenant(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Update Owner", "update-tenancy@test.com", "0700000212")
+        tenant = create_user("Tenant", "Update Tenant", "update-tenant@test.com", "0700000213")
+        _, application = create_approved_application(landlord, tenant)
+        tenancy = Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("45000"),
+            tenancy_status="active",
+        )
+        db.session.add(tenancy)
+        db.session.commit()
+        tenancy_id = tenancy.tenancy_id
+        tenant_id = tenant.user_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/tenancies/{tenancy_id}",
+        headers=headers,
+        json={
+            "start_date": "2027-02-01",
+            "end_date": "2028-01-31",
+            "monthly_rent": "52000",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json["tenancy"]["monthly_rent"] == "52000.00"
+
+    with app.app_context():
+        notification = Notification.query.filter_by(
+            user_id=tenant_id,
+            notification_type="tenancy",
+        ).first()
+        assert notification is not None
+        assert "updated" in notification.message.lower()
+
+
+def test_landlord_can_end_tenancy_and_release_property(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "End Owner", "end-tenancy@test.com", "0700000214")
+        tenant = create_user("Tenant", "End Tenant", "end-tenant@test.com", "0700000215")
+        property_record, application = create_approved_application(landlord, tenant)
+        property_record.availability_status = "unavailable"
+        tenancy = Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("45000"),
+            tenancy_status="active",
+        )
+        db.session.add(tenancy)
+        db.session.commit()
+        tenancy_id = tenancy.tenancy_id
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/tenancies/{tenancy_id}/status",
+        headers=headers,
+        json={"tenancy_status": "ended"},
+    )
+
+    assert response.status_code == 200
+    assert response.json["tenancy"]["tenancy_status"] == "ended"
+
+    with app.app_context():
+        assert db.session.get(Property, property_id).availability_status == "available"
+
+
+def test_landlord_tenancy_rejects_invalid_dates_and_rent(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Invalid Owner", "invalid-tenancy@test.com", "0700000216")
+        tenant = create_user("Tenant", "Invalid Tenant", "invalid-tenancy-tenant@test.com", "0700000217")
+        _, application = create_approved_application(landlord, tenant)
+        headers = login_headers(landlord)
+        application_id = application.application_id
+
+    response = client.post(
+        "/api/landlord/tenancies",
+        headers=headers,
+        json={
+            "application_id": application_id,
+            "start_date": "2027-12-31",
+            "end_date": "2027-01-01",
+            "monthly_rent": "-500",
+        },
+    )
+
+    assert response.status_code == 400
+
+
+# Landlord tenant directory tests
+
+def test_landlord_can_list_tenants_from_owned_properties(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Directory Owner", "directory-owner@test.com", "0700000310")
+        tenant = create_user("Tenant", "Directory Tenant", "directory-tenant@test.com", "0700000311")
+        _, application = create_approved_application(landlord, tenant)
+        tenancy = Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("45000"),
+            tenancy_status="active",
+        )
+        db.session.add(tenancy)
+        db.session.commit()
+        headers = login_headers(landlord)
+
+    response = client.get("/api/landlord/tenants", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["tenants"][0]["email"] == "directory-tenant@test.com"
+    assert response.json["tenants"][0]["active_tenancies"] == 1
+    assert response.json["stats"]["active"] == 1
+
+
+def test_landlord_can_view_tenant_details(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Detail Owner", "detail-owner@test.com", "0700000312")
+        tenant = create_user("Tenant", "Detail Tenant", "detail-tenant@test.com", "0700000313")
+        _, application = create_approved_application(landlord, tenant)
+        tenancy = Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("35000"),
+            tenancy_status="active",
+        )
+        db.session.add(tenancy)
+        db.session.commit()
+        tenant_id = tenant.user_id
+        headers = login_headers(landlord)
+
+    response = client.get(f"/api/landlord/tenants/{tenant_id}", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json["tenant"]["full_name"] == "Detail Tenant"
+    assert len(response.json["tenant"]["tenancies"]) == 1
+
+
+def test_landlord_cannot_view_another_landlords_tenant(client, app):
+    with app.app_context():
+        owner_one = create_user("Landlord", "Owner One", "owner-one-tenant@test.com", "0700000314")
+        owner_two = create_user("Landlord", "Owner Two", "owner-two-tenant@test.com", "0700000315")
+        tenant = create_user("Tenant", "Private Tenant", "private-tenant@test.com", "0700000316")
+        _, application = create_approved_application(owner_two, tenant)
+        db.session.add(Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("40000"),
+            tenancy_status="active",
+        ))
+        db.session.commit()
+        tenant_id = tenant.user_id
+        headers = login_headers(owner_one)
+
+    response = client.get(f"/api/landlord/tenants/{tenant_id}", headers=headers)
+
+    assert response.status_code == 404
+
+
+def test_landlord_tenant_search_and_status_filter(client, app):
+    with app.app_context():
+        landlord = create_user("Landlord", "Search Owner", "search-owner-tenant@test.com", "0700000317")
+        tenant = create_user("Tenant", "Searchable Tenant", "searchable-tenant@test.com", "0700000318")
+        _, application = create_approved_application(landlord, tenant)
+        db.session.add(Tenancy(
+            application_id=application.application_id,
+            tenant_id=tenant.user_id,
+            start_date=date(2027, 1, 1),
+            monthly_rent=Decimal("30000"),
+            tenancy_status="ended",
+        ))
+        db.session.commit()
+        headers = login_headers(landlord)
+
+    response = client.get(
+        "/api/landlord/tenants?status=ended&search=Searchable",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["tenants"][0]["full_name"] == "Searchable Tenant"

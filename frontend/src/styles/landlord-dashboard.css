@@ -412,3 +412,14 @@
     gap: 10px;
   }
 }
+
+/* Shared landlord workspace layout */
+.landlord-dashboard {
+  min-height: auto;
+}
+
+.landlord-dashboard .landlord-main {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}

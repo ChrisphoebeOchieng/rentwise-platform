@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  ArrowLeft, Building2, MapPin, Plus, Pencil, RefreshCw,
+  Building2, MapPin, Plus, Pencil, RefreshCw,
   ImagePlus, Trash2, X, BedDouble, Bath, Ruler,
   CheckCircle2, Clock3, AlertCircle, Eye, EyeOff,
 } from "lucide-react";
@@ -214,16 +213,6 @@ export default function LandlordPropertiesPage() {
 
   return (
     <div className="landlord-properties">
-      <header className="landlord-properties__header">
-        <Link to="/portal/landlord" className="landlord-properties__brand">
-          <span className="landlord-properties__brand-mark"><Building2 size={20} /></span>
-          <span>RentWise</span>
-        </Link>
-        <Link to="/portal/landlord" className="landlord-properties__back">
-          <ArrowLeft size={16} /> Dashboard
-        </Link>
-      </header>
-
       <main className="landlord-properties__main">
         <section className="landlord-properties__intro">
           <p className="landlord-properties__eyebrow">LANDLORD PORTAL</p>

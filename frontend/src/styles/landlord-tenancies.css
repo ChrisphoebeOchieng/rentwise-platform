@@ -1,0 +1,86 @@
+.landlord-tenancies-page{color:#33251f}
+.landlord-tenancies-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:27px}
+.landlord-tenancies-eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:700;color:#a18463}
+.landlord-tenancies-intro h2{font-family:Georgia,serif;font-size:31px;font-weight:500;margin:7px 0}
+.landlord-tenancies-intro p{margin:0;color:#8b7d73;font-size:13px}
+.landlord-tenancies-actions{display:flex;gap:10px}
+.landlord-tenancy-primary,.landlord-tenancy-refresh,.landlord-tenancy-secondary,.landlord-tenancy-end,.landlord-tenancy-terminate{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:7px;padding:11px 15px;font:600 12px inherit;cursor:pointer;transition:.2s}
+.landlord-tenancy-primary{background:#4b3328;color:#fff;border:1px solid #4b3328}
+.landlord-tenancy-primary:hover{background:#654737}
+.landlord-tenancy-primary:disabled{opacity:.55;cursor:not-allowed}
+.landlord-tenancy-refresh,.landlord-tenancy-secondary{background:#fff;color:#59463b;border:1px solid #e9e0d7}
+.landlord-tenancy-refresh:hover,.landlord-tenancy-secondary:hover{background:#f8f3ed}
+.landlord-tenancy-alert{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:8px;margin-bottom:17px;font-size:12px}
+.landlord-tenancy-alert button{margin-left:auto;background:none;border:0;cursor:pointer;color:inherit}
+.landlord-tenancy-alert.success{background:#edf5ed;color:#456b4b}
+.landlord-tenancy-alert.error{background:#fbefec;color:#a14f43}
+.landlord-tenancy-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:23px}
+.landlord-tenancy-metrics article{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid #eee7df;border-radius:10px;padding:18px}
+.metric-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:9px;background:#f4eee7;color:#81654e}
+.metric-icon.active{background:#edf5ed;color:#57805c}.metric-icon.ended{background:#f5f0e6;color:#9a7c43}.metric-icon.terminated{background:#f9eeeb;color:#a45d50}
+.landlord-tenancy-metrics small{display:block;color:#8b7d73;font-size:11px;margin-bottom:5px}
+.landlord-tenancy-metrics strong{font-size:22px;font-weight:600;color:#392a22}
+.landlord-tenancy-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.landlord-tenancy-search{display:flex;align-items:center;gap:9px;width:min(360px,100%);height:42px;padding:0 12px;background:#fff;border:1px solid #e9e1d9;border-radius:7px;color:#9a8b80}
+.landlord-tenancy-search input{border:0;outline:0;min-width:0;flex:1;font:12px inherit;color:#403129;background:transparent}
+.landlord-tenancy-search button{border:0;background:none;color:#8b7d73;cursor:pointer}
+.landlord-tenancy-filters{display:flex;gap:5px;flex-wrap:wrap}
+.landlord-tenancy-filters button{border:1px solid transparent;background:transparent;color:#8b7d73;padding:8px 12px;border-radius:6px;font-size:11px;cursor:pointer}
+.landlord-tenancy-filters button.active{background:#eee6dc;color:#523c2e;border-color:#e4d8ca;font-weight:700}
+.landlord-tenancy-table-wrap{background:#fff;border:1px solid #eee7df;border-radius:10px;overflow:hidden}
+.landlord-tenancy-table-heading{padding:18px 20px;border-bottom:1px solid #f0ebe5}
+.landlord-tenancy-table-heading h3{margin:0 0 5px;font:500 18px Georgia,serif}
+.landlord-tenancy-table-heading p{margin:0;color:#95877c;font-size:11px}
+.landlord-tenancy-table-scroll{overflow-x:auto}
+.landlord-tenancy-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+.landlord-tenancy-table th{padding:13px 15px;background:#fbf9f6;color:#9b8c80;font-size:9px;letter-spacing:1px;font-weight:700}
+.landlord-tenancy-table td{padding:15px;border-top:1px solid #f2ede8;font-size:12px}
+.tenancy-person{display:flex;align-items:center;gap:10px}
+.tenancy-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#eee5dc;color:#604a39;font-size:10px;font-weight:700}
+.tenancy-person strong,.tenancy-property strong,.tenancy-dates strong{display:block;color:#403128;font-size:11px;font-weight:650}
+.tenancy-person small,.tenancy-property small,.tenancy-dates small{display:flex;align-items:center;gap:4px;color:#9a8c81;font-size:10px;margin-top:4px}
+.tenancy-rent{font-weight:700;color:#514031}
+.landlord-tenancy-status{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:20px;font-size:10px;font-weight:650}
+.landlord-tenancy-status.is-active{background:#edf5ed;color:#527a56}.landlord-tenancy-status.is-ended{background:#f5f0e6;color:#91743f}.landlord-tenancy-status.is-terminated{background:#f9eeeb;color:#a45b4e}
+.tenancy-payment-count{display:inline-grid;place-items:center;min-width:26px;height:25px;padding:0 6px;background:#f6f1eb;border-radius:6px;color:#6c5747;font-weight:650}
+.tenancy-view-button{width:32px;height:32px;border:1px solid #eee6de;border-radius:6px;background:#fff;color:#806a57;cursor:pointer}
+.tenancy-view-button:hover{background:#f6f0e9}
+.landlord-tenancy-state{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#a18f80;font-size:12px}
+.landlord-tenancy-state strong{color:#554236;font-size:14px}
+.landlord-tenancy-state span{color:#9b8c80}
+.landlord-tenancy-state .landlord-tenancy-primary{margin-top:7px}
+.landlord-tenancy-overlay{position:fixed;inset:0;z-index:1000;background:rgba(36,25,19,.48);display:grid;place-items:center;padding:20px;overflow-y:auto}
+.landlord-tenancy-modal{width:min(590px,100%);max-height:min(90vh,850px);overflow-y:auto;background:#fffdfa;border-radius:12px;box-shadow:0 22px 80px #24191235}
+.landlord-tenancy-modal-head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 24px;border-bottom:1px solid #eee7df}
+.landlord-tenancy-modal-head span{font-size:9px;letter-spacing:1.6px;color:#a18463;font-weight:700}
+.landlord-tenancy-modal-head h3{font:500 24px Georgia,serif;margin:7px 0 0;color:#3e2d23}
+.landlord-tenancy-modal-head>button{border:0;background:transparent;color:#8a7a6d;cursor:pointer}
+.landlord-tenancy-form,.landlord-tenancy-details{padding:22px 24px}
+.landlord-tenancy-form-intro{font-size:12px;color:#8d7e72;margin:0 0 19px}
+.landlord-tenancy-field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.landlord-tenancy-field>span{font-size:11px;color:#675448;font-weight:650}
+.landlord-tenancy-field input,.landlord-tenancy-field select{height:42px;padding:0 11px;border:1px solid #e6ddd3;border-radius:6px;background:#fff;color:#46352a;font:12px inherit;outline:none}
+.landlord-tenancy-field input:focus,.landlord-tenancy-field select:focus{border-color:#a78a6c;box-shadow:0 0 0 3px #a78a6c18}
+.landlord-tenancy-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.landlord-tenancy-hint{font-size:11px;color:#9a7650;margin:-6px 0 14px}
+.landlord-tenancy-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;padding-top:17px;border-top:1px solid #eee7df}
+.landlord-tenancy-detail-banner{display:flex;align-items:center;gap:12px;padding:15px;background:#f8f4ee;border-radius:9px;margin-bottom:18px}
+.tenancy-detail-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:8px;background:#e9dfd3;color:#755a43}
+.landlord-tenancy-detail-banner>div:nth-child(2){flex:1;min-width:0}
+.landlord-tenancy-detail-banner strong,.landlord-tenancy-detail-banner span{display:block}
+.landlord-tenancy-detail-banner strong{font-size:13px;color:#47352a}
+.landlord-tenancy-detail-banner span{font-size:10px;color:#958578;margin-top:4px}
+.landlord-tenancy-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:7px 2px 20px}
+.landlord-tenancy-detail-grid>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.landlord-tenancy-detail-grid small{font-size:9px;letter-spacing:1px;color:#a18f80;font-weight:700}
+.landlord-tenancy-detail-grid strong{display:flex;align-items:center;gap:7px;font-size:12px;color:#4a382c;font-weight:650}
+.landlord-tenancy-detail-grid strong svg{color:#9a7c60}
+.landlord-tenancy-detail-grid span{font-size:10px;color:#97877b;overflow-wrap:anywhere}
+.landlord-tenancy-detail-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:17px;border-top:1px solid #eee7df}
+.landlord-tenancy-end{background:#edf5ed;color:#527a56;border:1px solid #dceadd}
+.landlord-tenancy-terminate{background:#fbefec;color:#a45b4e;border:1px solid #f1dcd6}
+.landlord-tenancy-end:disabled,.landlord-tenancy-terminate:disabled{opacity:.5;cursor:not-allowed}
+.is-spinning{animation:landlord-tenancy-spin 1s linear infinite}
+@keyframes landlord-tenancy-spin{to{transform:rotate(360deg)}}
+@media(max-width:850px){.landlord-tenancy-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.landlord-tenancy-toolbar{align-items:flex-start;flex-direction:column}.landlord-tenancy-search{width:100%}}
+@media(max-width:600px){.landlord-tenancies-intro{align-items:flex-start;flex-direction:column}.landlord-tenancies-actions{width:100%}.landlord-tenancies-actions button{flex:1}.landlord-tenancies-intro h2{font-size:27px}.landlord-tenancy-metrics article{padding:13px;gap:9px}.landlord-tenancy-metrics strong{font-size:19px}.landlord-tenancy-metrics small{font-size:10px}.landlord-tenancy-form-grid,.landlord-tenancy-detail-grid{grid-template-columns:1fr}.landlord-tenancy-filters{width:100%;overflow-x:auto;flex-wrap:nowrap}.landlord-tenancy-filters button{white-space:nowrap}.landlord-tenancy-modal-head,.landlord-tenancy-form,.landlord-tenancy-details{padding-left:17px;padding-right:17px}.landlord-tenancy-detail-banner{flex-wrap:wrap}.landlord-tenancy-detail-actions>*{flex:1}}

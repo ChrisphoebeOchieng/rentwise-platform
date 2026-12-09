@@ -1,0 +1,329 @@
+.landlord-shell {
+  --landlord-sidebar-width: 258px;
+  min-height: 100vh;
+  background: #f8f6f1;
+  color: #302820;
+  font-family: "DM Sans", sans-serif;
+}
+
+.landlord-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 50;
+  width: var(--landlord-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  padding: 30px 20px 22px;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid #eee8de;
+  transition: transform 220ms ease;
+}
+
+.landlord-sidebar__brand {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.landlord-sidebar__brand .brand-logo__name {
+  color: #302820;
+}
+
+.landlord-sidebar__section {
+  margin-top: 48px;
+}
+
+.landlord-sidebar__label {
+  display: block;
+  padding: 0 12px;
+  margin-bottom: 15px;
+  color: #9a8e81;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.landlord-sidebar__navigation {
+  display: grid;
+  gap: 6px;
+}
+
+.landlord-sidebar__link {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 6px;
+  color: #81766a;
+  background: transparent;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.landlord-sidebar__link:hover:not(.is-disabled) {
+  background: #f8f6f1;
+  color: #302820;
+}
+
+.landlord-sidebar__link.active {
+  background: #f1eadf;
+  color: #302820;
+  font-weight: 700;
+}
+
+.landlord-sidebar__link.active svg {
+  color: #b89a68;
+}
+
+.landlord-sidebar__link.is-disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.landlord-sidebar__link small {
+  margin-left: auto;
+  color: #a0875d;
+  font-size: 9px;
+}
+
+.landlord-sidebar__upcoming {
+  margin-top: 34px;
+}
+
+.landlord-sidebar__footer {
+  margin-top: auto;
+  padding-top: 25px;
+}
+
+.landlord-sidebar__note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 10px;
+  border-bottom: 1px solid #eee8de;
+  color: #81766a;
+  font-size: 10px;
+}
+
+.landlord-sidebar__note-mark {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #78936b;
+}
+
+.landlord-sidebar__logout {
+  width: 100%;
+  min-height: 45px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #81766a;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.landlord-sidebar__logout:hover {
+  background: #f8f1ef;
+  color: #a45d5d;
+}
+
+.landlord-sidebar__close,
+.landlord-sidebar-backdrop,
+.landlord-topbar__menu {
+  display: none;
+}
+
+.landlord-workspace {
+  min-width: 0;
+  margin-left: var(--landlord-sidebar-width);
+}
+
+.landlord-topbar {
+  min-height: 91px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 17px 42px;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid #eee8de;
+  backdrop-filter: blur(12px);
+}
+
+.landlord-topbar__eyebrow {
+  color: #9a8e81;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+}
+
+.landlord-topbar h1 {
+  margin: 5px 0 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.landlord-topbar__account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #65594d;
+}
+
+.landlord-topbar__avatar {
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e5d8c4;
+  border-radius: 50%;
+  background: #f4eee4;
+  color: #302820;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 16px;
+}
+
+.landlord-topbar__identity {
+  display: grid;
+  gap: 4px;
+}
+
+.landlord-topbar__identity span {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.landlord-topbar__identity small {
+  color: #9a8e81;
+  font-size: 10px;
+}
+
+.landlord-content {
+  width: min(100%, 1500px);
+  min-height: calc(100vh - 91px);
+  margin: 0 auto;
+  padding: 38px 42px 60px;
+}
+
+.landlord-sidebar__link:focus-visible,
+.landlord-sidebar__logout:focus-visible,
+.landlord-topbar__menu:focus-visible,
+.landlord-sidebar__close:focus-visible {
+  outline: 2px solid #b89a68;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .landlord-shell {
+    --landlord-sidebar-width: 230px;
+  }
+
+  .landlord-topbar,
+  .landlord-content {
+    padding-left: 25px;
+    padding-right: 25px;
+  }
+}
+
+@media (max-width: 680px) {
+  .landlord-sidebar {
+    width: min(290px, 86vw);
+    transform: translateX(-105%);
+    box-shadow: none;
+  }
+
+  .landlord-sidebar.is-open {
+    transform: translateX(0);
+    box-shadow: 15px 0 45px rgba(48, 37, 31, 0.12);
+  }
+
+  .landlord-sidebar__close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: #65594d;
+  }
+
+  .landlord-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: block;
+    border: 0;
+    background: rgba(48, 37, 31, 0.3);
+  }
+
+  .landlord-workspace {
+    margin-left: 0;
+  }
+
+  .landlord-topbar {
+    min-height: 76px;
+    padding: 14px 18px;
+  }
+
+  .landlord-topbar__left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .landlord-topbar__menu {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #eee8de;
+    border-radius: 6px;
+    background: #fff;
+    color: #65594d;
+  }
+
+  .landlord-topbar h1 {
+    font-size: 24px;
+  }
+
+  .landlord-topbar__eyebrow {
+    font-size: 8px;
+  }
+
+  .landlord-topbar__identity {
+    display: none;
+  }
+
+  .landlord-content {
+    min-height: calc(100vh - 76px);
+    padding: 25px 18px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landlord-sidebar,
+  .landlord-sidebar__link {
+    transition: none;
+  }
+}

@@ -7,6 +7,11 @@ import PortalPage from "./pages/PortalPage";
 import PropertyListingsPage from "./pages/PropertyListingsPage";
 import PropertyDetailsPage from "./pages/PropertyDetailsPage";
 import LandlordPropertiesPage from "./pages/LandlordPropertiesPage";
+import LandlordApplicationsPage from "./pages/LandlordApplicationsPage";
+import LandlordTenanciesPage from "./pages/LandlordTenanciesPage";
+import LandlordTenantsPage from "./pages/LandlordTenantsPage";
+import LandlordLayout from "./components/landlord/LandlordLayout";
+import LandlordDashboard from "./pages/LandlordDashboard";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
@@ -30,13 +35,19 @@ function AppRoutes() {
       <Route path="/properties/:propertyId" element={<PropertyDetailsPage />} />
 
       <Route
-        path="/portal/landlord/properties"
+        path="/portal/landlord"
         element={
           <ProtectedRoute allowedRoles={["Landlord"]}>
-            <LandlordPropertiesPage />
+            <LandlordLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route index element={<LandlordDashboard />} />
+        <Route path="properties" element={<LandlordPropertiesPage />} />
+        <Route path="applications" element={<LandlordApplicationsPage />} />
+        <Route path="tenancies" element={<LandlordTenanciesPage />} />
+        <Route path="tenants" element={<LandlordTenantsPage />} />
+      </Route>
 
       <Route
         path="/portal/administrator"
