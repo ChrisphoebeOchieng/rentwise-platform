@@ -12,6 +12,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminPropertiesPage from "./pages/admin/AdminPropertiesPage";
 import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
+import AdminTenanciesPage from "./pages/admin/AdminTenanciesPage";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import { getRoleRoute } from "./routes/roleRoutes";
 
@@ -49,6 +50,7 @@ function AppRoutes() {
         <Route path="users" element={<AdminUsersPage />} />
         <Route path="properties" element={<AdminPropertiesPage />} />
         <Route path="applications" element={<AdminApplicationsPage />} />
+        <Route path="tenancies" element={<AdminTenanciesPage />} />
       </Route>
 
       <Route

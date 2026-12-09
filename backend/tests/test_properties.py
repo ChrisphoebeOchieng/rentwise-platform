@@ -39,6 +39,7 @@ def create_property(
         description="A comfortable rental property.",
         monthly_rent=rent,
         availability_status=status,
+        approval_status="approved",
     )
 
     db.session.add(property_record)

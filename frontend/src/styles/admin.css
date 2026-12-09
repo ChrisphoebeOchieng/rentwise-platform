@@ -1885,3 +1885,838 @@
     flex: 1;
   }
 }
+
+/* =========================================================
+   RENTWISE — ADMIN APPLICATIONS
+   Refined administrative workspace
+========================================================= */
+
+.admin-applications-page {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  color: var(--color-espresso);
+}
+
+.admin-applications-page .admin-page-intro {
+  align-items: flex-end;
+  margin-bottom: 0;
+}
+
+.admin-applications-page .admin-page-intro h2 {
+  margin: 8px 0;
+  font-family: var(--font-heading);
+  font-size: clamp(27px, 3vw, 35px);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+
+.admin-applications-page .admin-page-intro p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Metrics */
+
+.admin-application-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.admin-application-metric {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 21px 19px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-white);
+  box-shadow: 0 2px 8px rgb(49 35 25 / 3%);
+}
+
+.admin-application-metric__icon {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #f2eee8;
+  color: var(--color-brown);
+}
+
+.admin-application-metric__icon.pending {
+  background: #fbf3e5;
+  color: #a6752c;
+}
+
+.admin-application-metric__icon.approved {
+  background: #eaf3ed;
+  color: #477858;
+}
+
+.admin-application-metric__icon.rejected {
+  background: #f8ecea;
+  color: #a65a51;
+}
+
+.admin-application-metric > div:last-child {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.admin-application-metric span {
+  color: var(--color-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.65px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.admin-application-metric strong {
+  color: var(--color-espresso);
+  font-family: var(--font-heading);
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Records panel */
+
+.admin-applications-page .admin-users-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-white);
+  box-shadow: 0 3px 12px rgb(49 35 25 / 3%);
+}
+
+.admin-applications-page .admin-users-panel__heading {
+  min-height: 82px;
+  padding: 21px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-applications-page .admin-users-panel__heading h3 {
+  margin: 0;
+  color: var(--color-espresso);
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.admin-applications-page .admin-users-panel__heading p {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.admin-applications-page .admin-users-total {
+  padding: 7px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-ivory);
+  color: var(--color-brown);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Search and filters */
+
+.admin-applications-page .admin-application-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 24px;
+  border-bottom: 1px solid var(--color-border);
+  background: #fdfcfb;
+}
+
+.admin-applications-page .admin-users-search {
+  min-height: 42px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-muted);
+}
+
+.admin-applications-page .admin-users-search:focus-within {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgb(177 143 91 / 10%);
+}
+
+.admin-applications-page .admin-users-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-espresso);
+  font: inherit;
+  font-size: 11px;
+}
+
+.admin-applications-page .admin-users-search input::placeholder {
+  color: #a49b91;
+}
+
+.admin-applications-page .admin-users-select {
+  width: 175px;
+  min-height: 42px;
+  flex: 0 0 175px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-white);
+}
+
+.admin-applications-page .admin-users-select select {
+  width: 100%;
+  height: 40px;
+  appearance: none;
+  padding: 0 35px 0 12px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-espresso);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.admin-applications-page .admin-users-select > svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  color: var(--color-muted);
+}
+
+/* Table */
+
+.admin-applications-page .admin-users-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-applications-page .admin-application-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-applications-page .admin-application-table thead {
+  background: #f8f6f2;
+}
+
+.admin-applications-page .admin-application-table th {
+  height: 45px;
+  padding: 0 17px;
+  color: #81776c;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.admin-applications-page .admin-application-table td {
+  height: 75px;
+  padding: 12px 17px;
+  border-top: 1px solid #eeeae4;
+  color: var(--color-brown);
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.admin-applications-page .admin-application-table tbody tr {
+  transition: background 150ms ease;
+}
+
+.admin-applications-page .admin-application-table tbody tr:hover {
+  background: #fdfbf8;
+}
+
+.admin-application-reference {
+  color: var(--color-brown);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-application-person {
+  min-width: 175px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.admin-application-avatar {
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e8dfd2;
+  border-radius: 50%;
+  background: #f2eee8;
+  color: var(--color-brown);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.admin-application-person > div:last-child,
+.admin-application-property {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.admin-application-person strong,
+.admin-application-property strong {
+  overflow: hidden;
+  color: var(--color-espresso);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-application-person span,
+.admin-application-property span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-application-property span svg {
+  flex: 0 0 auto;
+}
+
+.admin-applications-page .admin-application-rent {
+  color: var(--color-espresso);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-application-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-application-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-application-status--pending {
+  border-color: #f0dfbf;
+  background: #fbf5e9;
+  color: #99702f;
+}
+
+.admin-application-status--approved {
+  border-color: #d4e6d9;
+  background: #edf5ef;
+  color: #477858;
+}
+
+.admin-application-status--rejected {
+  border-color: #ecd7d4;
+  background: #f9efed;
+  color: #a65a51;
+}
+
+.admin-application-review-button {
+  min-height: 33px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #dcd2c4;
+  border-radius: 5px;
+  background: var(--color-white);
+  color: var(--color-brown);
+  font-size: 10px;
+  font-weight: 600;
+  transition: all 150ms ease;
+  cursor: pointer;
+}
+
+.admin-application-review-button:hover {
+  border-color: var(--color-gold);
+  background: #f8f4ed;
+  color: var(--color-espresso);
+}
+
+/* Loading and empty state */
+
+.admin-applications-page .admin-loading {
+  min-height: 190px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+}
+
+.admin-applications-page .admin-loading p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.admin-applications-page .admin-empty-state {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 30px;
+  text-align: center;
+}
+
+.admin-applications-page .admin-empty-state > svg {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  padding: 11px;
+  border-radius: 50%;
+  background: #f2eee8;
+  color: var(--color-brown);
+}
+
+.admin-applications-page .admin-empty-state h3 {
+  margin: 2px 0 0;
+  color: var(--color-espresso);
+  font-family: var(--font-heading);
+  font-size: 21px;
+}
+
+.admin-applications-page .admin-empty-state p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.admin-applications-page .admin-empty-state .admin-users-clear {
+  margin-top: 5px;
+  cursor: pointer;
+}
+
+/* Review modal */
+
+.admin-application-modal {
+  width: min(100%, 650px);
+  max-height: min(90vh, 850px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-white);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 20%);
+}
+
+.admin-application-modal > .admin-modal-heading {
+  flex: 0 0 auto;
+  padding: 23px 26px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-application-modal .admin-application-modal__body {
+  overflow-y: auto;
+  padding: 23px 26px;
+}
+
+.admin-application-detail-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 13px 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #faf8f4;
+}
+
+.admin-application-detail-status > span {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.admin-application-detail-section {
+  display: grid;
+  gap: 13px;
+  margin-top: 22px;
+}
+
+.admin-application-detail-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-espresso);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-application-detail-section h4 svg {
+  color: var(--color-gold);
+}
+
+.admin-application-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  padding: 17px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.admin-application-detail-grid > div {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.admin-application-detail-grid > div > span {
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.admin-application-detail-grid strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  color: var(--color-espresso);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-application-detail-grid strong svg {
+  flex: 0 0 auto;
+  color: var(--color-gold);
+}
+
+.admin-application-property-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 17px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #faf8f4;
+}
+
+.admin-application-property-card > div {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.admin-application-property-card > div > strong {
+  color: var(--color-espresso);
+  font-size: 12px;
+}
+
+.admin-application-property-card > div > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.admin-application-property-card__rent {
+  color: var(--color-espresso);
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-application-property-card__rent small {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.admin-application-comments {
+  width: 100%;
+  resize: vertical;
+  padding: 12px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--color-white);
+  color: var(--color-espresso);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.admin-application-comments:focus {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgb(177 143 91 / 10%);
+}
+
+.admin-application-existing-comments {
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #faf8f4;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.admin-application-review-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 19px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-application-review-actions > p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.admin-application-review-actions > div {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.admin-application-review-actions button {
+  min-height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-white);
+  color: var(--color-brown);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-application-review-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.admin-application-review-actions .admin-application-reject-button {
+  border-color: #ead5d1;
+  background: #fbf3f1;
+  color: #9d554c;
+}
+
+.admin-application-review-actions .admin-application-approve-button {
+  border-color: var(--color-espresso);
+  background: var(--color-espresso);
+  color: white;
+}
+
+.admin-application-review-actions .admin-application-approve-button:hover {
+  background: var(--color-brown);
+}
+
+/* Responsive layout */
+
+@media (max-width: 1050px) {
+  .admin-application-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-applications-page {
+    gap: 17px;
+  }
+
+  .admin-applications-page .admin-page-intro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .admin-application-metrics {
+    gap: 10px;
+  }
+
+  .admin-application-metric {
+    gap: 10px;
+    padding: 14px 12px;
+  }
+
+  .admin-application-metric__icon {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
+  .admin-application-metric strong {
+    font-size: 23px;
+  }
+
+  .admin-application-metric span {
+    font-size: 8px;
+  }
+
+  .admin-applications-page .admin-users-panel__heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding: 17px;
+  }
+
+  .admin-applications-page .admin-application-filters {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 14px 17px;
+  }
+
+  .admin-applications-page .admin-users-select {
+    width: 100%;
+    flex-basis: 42px;
+  }
+
+  .admin-application-modal {
+    max-height: 94vh;
+  }
+
+  .admin-application-modal > .admin-modal-heading,
+  .admin-application-modal .admin-application-modal__body {
+    padding: 17px;
+  }
+
+  .admin-application-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-application-review-actions > div {
+    flex-direction: column-reverse;
+  }
+
+  .admin-application-review-actions button {
+    width: 100%;
+  }
+}
+
+
+
+/* RentWise Admin — Tenancy Management */
+.rw-tenancies { color: #352c27; }
+.rw-tenancies-heading { display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:26px; }
+.rw-tenancies-eyebrow { color:#9a7957;font-size:10px;font-weight:700;letter-spacing:1.8px; }
+.rw-tenancies-heading h2 { margin:7px 0 5px;font-family:"Cormorant Garamond",serif;font-size:34px;font-weight:600; }
+.rw-tenancies-heading p { margin:0;color:#887d74;font-size:13px; }
+.rw-tenancies-actions,.rw-tenancy-filters { display:flex;align-items:center;gap:10px; }
+.rw-tenancy-button { display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border:1px solid #49372d;border-radius:7px;background:#49372d;color:white;font:600 12px inherit;cursor:pointer; }
+.rw-tenancy-button:disabled { opacity:.6;cursor:not-allowed; }
+.rw-tenancy-button--light { background:#fff;color:#49372d;border-color:#e8e0d8; }
+.rw-tenancy-notice,.rw-tenancy-error { display:flex;align-items:center;gap:9px;padding:12px 15px;margin-bottom:15px;border-radius:7px;font-size:13px; }
+.rw-tenancy-notice { background:#edf5ed;color:#3e7048; }
+.rw-tenancy-error { background:#fbefec;color:#a44736; }
+.rw-tenancy-notice button,.rw-tenancy-error button { margin-left:auto;border:0;background:none;color:inherit;cursor:pointer; }
+.rw-tenancy-metrics { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px; }
+.rw-tenancy-metrics article { display:flex;align-items:center;gap:13px;padding:19px;background:#fff;border:1px solid #eee8e2;border-radius:9px; }
+.rw-tenancy-metrics article>span { display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#f4eee7;color:#8c6a48; }
+.rw-tenancy-metrics small,.rw-tenancy-metrics strong { display:block; }
+.rw-tenancy-metrics small { color:#8b8179;font-size:11px; }
+.rw-tenancy-metrics strong { margin-top:5px;font-size:23px; }
+.rw-tenancy-panel { background:#fff;border:1px solid #eee8e2;border-radius:10px;overflow:hidden; }
+.rw-tenancy-toolbar { display:flex;justify-content:space-between;align-items:center;gap:15px;padding:19px 21px;border-bottom:1px solid #eee8e2; }
+.rw-tenancy-toolbar h3 { margin:0;font-size:15px; }
+.rw-tenancy-toolbar p { margin:4px 0 0;color:#93877e;font-size:11px; }
+.rw-tenancy-filters label { display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid #e8e1da;border-radius:6px;color:#8b8179; }
+.rw-tenancy-filters input { width:220px;height:37px;border:0;outline:0;font:inherit;font-size:12px; }
+.rw-tenancy-filters select,.rw-tenancy-create select,.rw-tenancy-create input { min-height:39px;padding:0 10px;border:1px solid #e8e1da;border-radius:6px;background:white;color:#493f38;font:inherit;font-size:12px; }
+.rw-tenancy-table-wrap { overflow-x:auto; }
+.rw-tenancy-table { width:100%;border-collapse:collapse;text-align:left;white-space:nowrap; }
+.rw-tenancy-table th { padding:13px 15px;background:#faf8f5;color:#91857b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px; }
+.rw-tenancy-table td { padding:15px;border-top:1px solid #f0ebe6;font-size:12px; }
+.rw-tenancy-table td strong,.rw-tenancy-table td small { display:block; }
+.rw-tenancy-table td small { margin-top:4px;color:#958a80;font-size:10px; }
+.rw-tenancy-money { font-weight:700; }
+.rw-tenancy-status { display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:20px;background:#f1f1ee;color:#6f6b5d;font-size:10px;font-weight:700; }
+.rw-tenancy-status>span { width:6px;height:6px;border-radius:50%;background:currentColor; }
+.rw-tenancy-status--active { background:#edf5ed;color:#477b50; }
+.rw-tenancy-status--ended { background:#f1f0ed;color:#77716a; }
+.rw-tenancy-status--terminated { background:#faeeeb;color:#a34d3e; }
+.rw-tenancy-view { display:grid;place-items:center;width:32px;height:32px;border:1px solid #eee8e2;border-radius:6px;background:#fff;color:#6c5846;cursor:pointer; }
+.rw-tenancy-empty { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:180px;color:#978c82;font-size:12px; }
+.rw-tenancy-empty strong { color:#4d4036;font-size:14px; }
+.rw-tenancy-overlay { position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#211a16a8;overflow:auto; }
+.rw-tenancy-modal { width:min(620px,100%);max-height:90vh;overflow:auto;padding:25px;background:#fff;border-radius:12px;box-shadow:0 20px 70px #0002; }
+.rw-tenancy-modal header { display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px; }
+.rw-tenancy-modal header span { color:#9a7957;font-size:10px;font-weight:700;letter-spacing:1.4px; }
+.rw-tenancy-modal header h3 { margin:5px 0 0;font-family:"Cormorant Garamond",serif;font-size:27px; }
+.rw-tenancy-modal header button { border:0;background:none;color:#786d64;cursor:pointer; }
+.rw-tenancy-detail-grid { display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0; }
+.rw-tenancy-detail-grid>div { display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:15px;background:#faf8f5;border-radius:8px; }
+.rw-tenancy-detail-grid svg { width:18px;color:#9a7957; }
+.rw-tenancy-detail-grid small { color:#91857b;font-size:10px; }
+.rw-tenancy-detail-grid strong { font-size:13px; }
+.rw-tenancy-detail-grid span { color:#82776e;font-size:11px; }
+.rw-tenancy-rent { display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid #eee8e2; }
+.rw-tenancy-rent span { color:#82776e;font-size:12px; }
+.rw-tenancy-rent strong { font-size:20px; }
+.rw-tenancy-payment-note { color:#92877e;font-size:11px; }
+.rw-tenancy-modal-actions { display:flex;justify-content:flex-end;gap:9px;margin-top:20px; }
+.rw-tenancy-modal-actions button { padding:10px 13px;border:1px solid #e7dcd2;border-radius:6px;background:white;color:#7a5544;font-size:11px;font-weight:700;cursor:pointer; }
+.rw-tenancy-modal-actions button:disabled { opacity:.5; }
+.rw-tenancy-create { display:flex;flex-direction:column;gap:14px; }
+.rw-tenancy-create>label { display:flex;flex-direction:column;gap:7px;color:#64574d;font-size:11px;font-weight:700; }
+.rw-tenancy-create .rw-tenancy-button { margin-top:5px; }
+@media(max-width:850px) { .rw-tenancy-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .rw-tenancy-toolbar { align-items:flex-start;flex-direction:column; } .rw-tenancy-filters { width:100%; } .rw-tenancy-filters label { flex:1; } .rw-tenancy-filters input { width:100%; } }
+@media(max-width:600px) { .rw-tenancies-heading { align-items:flex-start;flex-direction:column; } .rw-tenancies-actions { width:100%; } .rw-tenancy-detail-grid { grid-template-columns:1fr; } .rw-tenancy-filters { align-items:stretch;flex-direction:column; } .rw-tenancy-filters label { min-height:39px; } }

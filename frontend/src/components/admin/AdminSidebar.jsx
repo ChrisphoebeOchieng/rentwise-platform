@@ -4,6 +4,7 @@ import {
   Users,
   House,
   ClipboardList,
+  CalendarDays,
   LogOut,
   X,
 } from "lucide-react";
@@ -31,6 +32,11 @@ const navigation = [
     label: "Applications",
     path: "/portal/administrator/applications",
     icon: ClipboardList,
+  },
+  {
+    label: "Tenancies",
+    path: "/portal/administrator/tenancies",
+    icon: CalendarDays,
   },
 ];
 

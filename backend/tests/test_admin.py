@@ -350,3 +350,155 @@ def test_admin_application_review_rejects_invalid_status(client, application_set
 def test_admin_application_endpoints_require_authentication(client):
     response = client.get("/api/admin/applications")
     assert response.status_code == 401
+
+
+def test_admin_can_create_tenancy(client, application_setup):
+    from app.models import Tenancy
+
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+    application.application_status = "approved"
+    db.session.commit()
+
+    response = client.post(
+        "/api/admin/tenancies",
+        headers=headers,
+        json={
+            "application_id": application.application_id,
+            "start_date": "2026-12-10",
+            "monthly_rent": "50000",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json["tenancy"]["tenant"]["user_id"] == tenant.user_id
+    assert response.json["tenancy"]["monthly_rent"] == "50000.00"
+    assert Tenancy.query.count() == 1
+
+
+def test_admin_cannot_create_tenancy_from_pending_application(client, application_setup):
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    response = client.post(
+        "/api/admin/tenancies",
+        headers=headers,
+        json={
+            "application_id": application.application_id,
+            "start_date": "2026-12-10",
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_admin_cannot_create_duplicate_tenancy(client, application_setup):
+    from app.models import Tenancy
+    from datetime import date
+
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+    application.application_status = "approved"
+    db.session.commit()
+
+    db.session.add(Tenancy(
+        application_id=application.application_id,
+        tenant_id=tenant.user_id,
+        start_date=date(2026, 12, 10),
+        monthly_rent=50000,
+        tenancy_status="active",
+    ))
+    db.session.commit()
+
+    response = client.post(
+        "/api/admin/tenancies",
+        headers=headers,
+        json={
+            "application_id": application.application_id,
+            "start_date": "2026-12-10",
+        },
+    )
+
+    assert response.status_code == 409
+    assert Tenancy.query.count() == 1
+
+
+def test_admin_can_list_tenancies(client, application_setup):
+    from app.models import Tenancy
+    from datetime import date
+
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    db.session.add(Tenancy(
+        application_id=application.application_id,
+        tenant_id=tenant.user_id,
+        start_date=date(2026, 12, 10),
+        monthly_rent=50000,
+        tenancy_status="active",
+    ))
+    db.session.commit()
+
+    response = client.get("/api/admin/tenancies", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["tenancies"][0]["property"]["property_name"] == "Applicant Test Apartment"
+
+
+def test_admin_can_end_active_tenancy(client, application_setup):
+    from app.models import Tenancy
+    from datetime import date
+
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    tenancy = Tenancy(
+        application_id=application.application_id,
+        tenant_id=tenant.user_id,
+        start_date=date(2026, 12, 10),
+        monthly_rent=50000,
+        tenancy_status="active",
+    )
+    db.session.add(tenancy)
+    db.session.commit()
+
+    response = client.patch(
+        f"/api/admin/tenancies/{tenancy.tenancy_id}/status",
+        headers=headers,
+        json={"tenancy_status": "ended"},
+    )
+
+    assert response.status_code == 200
+    assert response.json["tenancy"]["tenancy_status"] == "ended"
+
+
+def test_admin_tenancy_end_rejects_invalid_status(client, application_setup):
+    from app.models import Tenancy
+    from datetime import date
+
+    admin, landlord, tenant, property_record, application = application_setup
+    headers = get_admin_headers(client, admin)
+
+    tenancy = Tenancy(
+        application_id=application.application_id,
+        tenant_id=tenant.user_id,
+        start_date=date(2026, 12, 10),
+        monthly_rent=50000,
+        tenancy_status="active",
+    )
+    db.session.add(tenancy)
+    db.session.commit()
+
+    response = client.patch(
+        f"/api/admin/tenancies/{tenancy.tenancy_id}/status",
+        headers=headers,
+        json={"tenancy_status": "pending"},
+    )
+
+    assert response.status_code == 400
+
+
+def test_admin_tenancy_end_requires_authentication(client):
+    response = client.get("/api/admin/tenancies")
+    assert response.status_code == 401

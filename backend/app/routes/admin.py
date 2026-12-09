@@ -12,6 +12,7 @@ from app.models import (
     Application,
     Notification,
     PropertyModeration,
+    Tenancy,
 )
 from app.auth.decorators import roles_required
 
@@ -568,3 +569,195 @@ def review_admin_application(application_id):
             "success": False,
             "message": "Unable to review application.",
         }), 500
+
+
+# ---------------------------------------------------------
+# ADMIN TENANCY MANAGEMENT
+# ---------------------------------------------------------
+
+def serialize_admin_tenancy(item):
+    application = item.application
+    property_record = application.property
+    tenant = item.tenant
+    landlord = property_record.owner
+
+    return {
+        "tenancy_id": item.tenancy_id,
+        "application_id": item.application_id,
+        "tenancy_status": item.tenancy_status,
+        "start_date": item.start_date.isoformat() if item.start_date else None,
+        "end_date": item.end_date.isoformat() if item.end_date else None,
+        "monthly_rent": str(item.monthly_rent),
+        "created_at": item.created_at.isoformat() if item.created_at else None,
+        "tenant": {
+            "user_id": tenant.user_id,
+            "full_name": tenant.full_name,
+            "email": tenant.email,
+            "phone_number": tenant.phone_number,
+        },
+        "landlord": {
+            "user_id": landlord.user_id,
+            "full_name": landlord.full_name,
+            "email": landlord.email,
+        },
+        "property": {
+            "property_id": property_record.property_id,
+            "property_name": property_record.property_name,
+            "location": property_record.location,
+            "monthly_rent": str(property_record.monthly_rent),
+        },
+        "payment_count": len(item.payments),
+    }
+
+
+@admin_bp.get("/tenancies")
+@roles_required("Administrator")
+def list_admin_tenancies():
+    query = Tenancy.query.join(Application).join(Property)
+
+    status = request.args.get("status", "").strip().lower()
+    search = request.args.get("search", "").strip()
+
+    if status:
+        if status not in {"active", "ended", "terminated"}:
+            return jsonify({
+                "success": False,
+                "message": "Invalid tenancy status.",
+            }), 400
+        query = query.filter(Tenancy.tenancy_status == status)
+
+    if search:
+        term = f"%{search}%"
+        query = (
+            query.join(User, Tenancy.tenant_id == User.user_id)
+            .filter(or_(
+                User.full_name.ilike(term),
+                User.email.ilike(term),
+                Property.property_name.ilike(term),
+                Property.location.ilike(term),
+            ))
+        )
+
+    records = query.order_by(Tenancy.created_at.desc()).all()
+
+    return jsonify({
+        "success": True,
+        "total": len(records),
+        "stats": {
+            "total": Tenancy.query.count(),
+            "active": Tenancy.query.filter_by(tenancy_status="active").count(),
+            "ended": Tenancy.query.filter_by(tenancy_status="ended").count(),
+            "terminated": Tenancy.query.filter_by(tenancy_status="terminated").count(),
+        },
+        "tenancies": [serialize_admin_tenancy(item) for item in records],
+    }), 200
+
+
+@admin_bp.get("/tenancies/<int:tenancy_id>")
+@roles_required("Administrator")
+def get_admin_tenancy(tenancy_id):
+    item = db.session.get(Tenancy, tenancy_id)
+
+    if not item:
+        return jsonify({"success": False, "message": "Tenancy not found."}), 404
+
+    return jsonify({
+        "success": True,
+        "tenancy": serialize_admin_tenancy(item),
+    }), 200
+
+
+@admin_bp.post("/tenancies")
+@roles_required("Administrator")
+def create_admin_tenancy():
+    from datetime import date
+    from decimal import Decimal, InvalidOperation
+
+    data = request.get_json(silent=True) or {}
+    application_id = data.get("application_id")
+    start_date_value = data.get("start_date")
+    end_date_value = data.get("end_date")
+
+    try:
+        application_id = int(application_id)
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "message": "A valid application ID is required."}), 400
+
+    application = db.session.get(Application, application_id)
+
+    if not application:
+        return jsonify({"success": False, "message": "Application not found."}), 404
+
+    if application.application_status != "approved":
+        return jsonify({"success": False, "message": "Only approved applications can become tenancies."}), 409
+
+    if application.tenancy:
+        return jsonify({"success": False, "message": "A tenancy already exists for this application."}), 409
+
+    try:
+        start_date = date.fromisoformat(start_date_value)
+        end_date = date.fromisoformat(end_date_value) if end_date_value else None
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "message": "Enter valid tenancy dates."}), 400
+
+    if end_date and end_date <= start_date:
+        return jsonify({"success": False, "message": "End date must be after start date."}), 400
+
+    try:
+        monthly_rent = Decimal(str(data.get("monthly_rent", application.property.monthly_rent)))
+        if not monthly_rent.is_finite() or monthly_rent <= 0:
+            raise InvalidOperation
+    except (InvalidOperation, TypeError, ValueError):
+        return jsonify({"success": False, "message": "Monthly rent must be a positive amount."}), 400
+
+    item = Tenancy(
+        application_id=application.application_id,
+        tenant_id=application.applicant_id,
+        start_date=start_date,
+        end_date=end_date,
+        monthly_rent=monthly_rent,
+        tenancy_status="active",
+    )
+
+    try:
+        db.session.add(item)
+        db.session.commit()
+        return jsonify({
+            "success": True,
+            "message": "Tenancy created successfully.",
+            "tenancy": serialize_admin_tenancy(item),
+        }), 201
+    except Exception:
+        db.session.rollback()
+        return jsonify({"success": False, "message": "Unable to create tenancy."}), 500
+
+
+@admin_bp.patch("/tenancies/<int:tenancy_id>/status")
+@roles_required("Administrator")
+def update_admin_tenancy_status(tenancy_id):
+    item = db.session.get(Tenancy, tenancy_id)
+
+    if not item:
+        return jsonify({"success": False, "message": "Tenancy not found."}), 404
+
+    if item.tenancy_status != "active":
+        return jsonify({"success": False, "message": "Only active tenancies can be updated."}), 409
+
+    data = request.get_json(silent=True) or {}
+    status = data.get("tenancy_status")
+
+    if status not in {"ended", "terminated"}:
+        return jsonify({"success": False, "message": "Status must be ended or terminated."}), 400
+
+    item.tenancy_status = status
+
+    try:
+        db.session.commit()
+        return jsonify({
+            "success": True,
+            "message": f"Tenancy {status} successfully.",
+            "tenancy": serialize_admin_tenancy(item),
+        }), 200
+    except Exception:
+        db.session.rollback()
+        return jsonify({"success": False, "message": "Unable to update tenancy."}), 500

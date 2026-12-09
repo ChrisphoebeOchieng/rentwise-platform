@@ -10,6 +10,7 @@ const pageTitles = {
   "/portal/administrator/users": "User management",
   "/portal/administrator/properties": "Property moderation",
   "/portal/administrator/applications": "Applications",
+  "/portal/administrator/tenancies": "Tenancy management",
 };
 
 function AdminLayout() {
