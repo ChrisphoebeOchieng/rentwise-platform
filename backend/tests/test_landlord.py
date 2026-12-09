@@ -4,7 +4,7 @@ from decimal import Decimal
 from flask_jwt_extended import create_access_token
 
 from app.extensions import db
-from app.models import Application, Property, Role, Tenancy, User
+from app.models import Application, Property, PropertyImage, Role, Tenancy, User
 
 
 def create_user(role_name, full_name, email, phone_number):
@@ -373,3 +373,343 @@ def test_tenant_cannot_manage_landlord_properties(client, app):
 
     assert list_response.status_code == 403
     assert create_response.status_code == 403
+
+
+
+# ---------------------------------------------------------
+# Landlord property editing, availability and image tests
+# ---------------------------------------------------------
+
+def test_landlord_can_update_own_property(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Edit Landlord", "edit-landlord@test.com", "0700000021"
+        )
+        property_record = create_property(landlord, "Original Home")
+        property_record.approval_status = "approved"
+        db.session.commit()
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.put(
+        f"/api/landlord/properties/{property_id}",
+        headers=headers,
+        json={
+            "property_name": "Updated Home",
+            "property_type": "Apartment",
+            "location": "Westlands, Nairobi",
+            "monthly_rent": "55000",
+            "bedrooms": 2,
+            "bathrooms": 2,
+            "floor_area": "95",
+            "furnished": True,
+            "amenities": ["Parking", "Lift"],
+            "description": "Updated description.",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json["success"] is True
+    assert response.json["property"]["property_name"] == "Updated Home"
+    assert response.json["property"]["approval_status"] == "pending"
+
+    with app.app_context():
+        updated = db.session.get(Property, property_id)
+        assert updated.location == "Westlands, Nairobi"
+        assert updated.monthly_rent == Decimal("55000")
+        assert updated.furnished is True
+
+
+def test_landlord_cannot_update_another_landlords_property(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "First Landlord", "first-edit@test.com", "0700000022"
+        )
+        other_landlord = create_user(
+            "Landlord", "Second Landlord", "second-edit@test.com", "0700000023"
+        )
+        property_record = create_property(other_landlord, "Private Home")
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.put(
+        f"/api/landlord/properties/{property_id}",
+        headers=headers,
+        json={
+            "property_name": "Attempted Change",
+            "property_type": "Apartment",
+            "location": "Nairobi",
+            "monthly_rent": "50000",
+        },
+    )
+
+    assert response.status_code == 404
+
+    with app.app_context():
+        unchanged = db.session.get(Property, property_id)
+        assert unchanged.property_name == "Private Home"
+
+
+def test_landlord_update_rejects_invalid_rent(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Bad Update Landlord", "bad-update@test.com", "0700000024"
+        )
+        property_record = create_property(landlord)
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.put(
+        f"/api/landlord/properties/{property_id}",
+        headers=headers,
+        json={"monthly_rent": "-500"},
+    )
+
+    assert response.status_code == 400
+    assert response.json["success"] is False
+
+
+def test_landlord_can_update_property_availability(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Availability Landlord", "availability@test.com", "0700000025"
+        )
+        property_record = create_property(landlord)
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/properties/{property_id}/availability",
+        headers=headers,
+        json={"availability_status": "unavailable"},
+    )
+
+    assert response.status_code == 200
+    assert response.json["property"]["availability_status"] == "unavailable"
+
+    with app.app_context():
+        saved = db.session.get(Property, property_id)
+        assert saved.availability_status == "unavailable"
+
+
+def test_landlord_cannot_change_another_landlords_availability(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Availability Owner", "availability-owner@test.com", "0700000026"
+        )
+        other_landlord = create_user(
+            "Landlord", "Availability Other", "availability-other@test.com", "0700000027"
+        )
+        property_record = create_property(other_landlord)
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/properties/{property_id}/availability",
+        headers=headers,
+        json={"availability_status": "unavailable"},
+    )
+
+    assert response.status_code == 404
+
+    with app.app_context():
+        saved = db.session.get(Property, property_id)
+        assert saved.availability_status == "available"
+
+
+def test_landlord_availability_rejects_invalid_status(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Invalid Status Owner", "invalid-status@test.com", "0700000028"
+        )
+        property_record = create_property(landlord)
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/properties/{property_id}/availability",
+        headers=headers,
+        json={"availability_status": "occupied"},
+    )
+
+    assert response.status_code == 400
+
+
+def test_landlord_can_add_property_images_and_choose_primary(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Image Landlord", "image-landlord@test.com", "0700000029"
+        )
+        property_record = create_property(landlord)
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    first = client.post(
+        f"/api/landlord/properties/{property_id}/images",
+        headers=headers,
+        json={"image_url": "https://example.com/first.jpg"},
+    )
+
+    assert first.status_code == 201
+    assert first.json["image"]["is_primary"] is True
+
+    second = client.post(
+        f"/api/landlord/properties/{property_id}/images",
+        headers=headers,
+        json={"image_url": "https://example.com/second.jpg"},
+    )
+
+    assert second.status_code == 201
+    assert second.json["image"]["is_primary"] is False
+
+    third = client.post(
+        f"/api/landlord/properties/{property_id}/images",
+        headers=headers,
+        json={
+            "image_url": "https://example.com/third.jpg",
+            "is_primary": True,
+        },
+    )
+
+    assert third.status_code == 201
+    assert third.json["image"]["is_primary"] is True
+
+    with app.app_context():
+        images = PropertyImage.query.filter_by(property_id=property_id).all()
+        assert len(images) == 3
+        assert sum(image.is_primary for image in images) == 1
+        assert next(image for image in images if image.is_primary).image_url.endswith(
+            "third.jpg"
+        )
+
+
+def test_landlord_rejects_invalid_property_image_url(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Invalid Image Owner", "invalid-image@test.com", "0700000030"
+        )
+        property_record = create_property(landlord)
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.post(
+        f"/api/landlord/properties/{property_id}/images",
+        headers=headers,
+        json={"image_url": "not-a-valid-url"},
+    )
+
+    assert response.status_code == 400
+    assert response.json["success"] is False
+
+
+def test_landlord_cannot_add_image_to_another_landlords_property(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Image Nonowner", "image-nonowner@test.com", "0700000031"
+        )
+        other_landlord = create_user(
+            "Landlord", "Image Property Owner", "image-owner@test.com", "0700000032"
+        )
+        property_record = create_property(other_landlord)
+        property_id = property_record.property_id
+        headers = login_headers(landlord)
+
+    response = client.post(
+        f"/api/landlord/properties/{property_id}/images",
+        headers=headers,
+        json={"image_url": "https://example.com/private.jpg"},
+    )
+
+    assert response.status_code == 404
+
+
+def test_deleting_primary_image_promotes_remaining_image(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Delete Image Owner", "delete-image@test.com", "0700000033"
+        )
+        property_record = create_property(landlord)
+        property_id = property_record.property_id
+
+        first = PropertyImage(
+            property_id=property_id,
+            image_url="https://example.com/primary.jpg",
+            is_primary=True,
+        )
+        second = PropertyImage(
+            property_id=property_id,
+            image_url="https://example.com/secondary.jpg",
+            is_primary=False,
+        )
+        db.session.add_all([first, second])
+        db.session.commit()
+
+        first_id = first.image_id
+        second_id = second.image_id
+        headers = login_headers(landlord)
+
+    response = client.delete(
+        f"/api/landlord/properties/{property_id}/images/{first_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    with app.app_context():
+        assert db.session.get(PropertyImage, first_id) is None
+        remaining = db.session.get(PropertyImage, second_id)
+        assert remaining is not None
+        assert remaining.is_primary is True
+
+
+def test_landlord_cannot_delete_another_landlords_image(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Image Delete Nonowner", "delete-nonowner@test.com", "0700000034"
+        )
+        other_landlord = create_user(
+            "Landlord", "Image Delete Owner", "delete-owner@test.com", "0700000035"
+        )
+        property_record = create_property(other_landlord)
+        image = PropertyImage(
+            property_id=property_record.property_id,
+            image_url="https://example.com/owned.jpg",
+            is_primary=True,
+        )
+        db.session.add(image)
+        db.session.commit()
+
+        property_id = property_record.property_id
+        image_id = image.image_id
+        headers = login_headers(landlord)
+
+    response = client.delete(
+        f"/api/landlord/properties/{property_id}/images/{image_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+
+    with app.app_context():
+        assert db.session.get(PropertyImage, image_id) is not None
+
+
+def test_tenant_cannot_manage_landlord_images(client, app):
+    with app.app_context():
+        tenant = create_user(
+            "Tenant", "Image Tenant", "image-tenant@test.com", "0700000036"
+        )
+        landlord = create_user(
+            "Landlord", "Image Tenant Property Owner", "image-tenant-owner@test.com", "0700000037"
+        )
+        property_record = create_property(landlord)
+        property_id = property_record.property_id
+        headers = login_headers(tenant)
+
+    response = client.post(
+        f"/api/landlord/properties/{property_id}/images",
+        headers=headers,
+        json={"image_url": "https://example.com/tenant.jpg"},
+    )
+
+    assert response.status_code == 403
