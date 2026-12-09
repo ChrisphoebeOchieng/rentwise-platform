@@ -1,11 +1,102 @@
 from flask import Blueprint, jsonify, request
+from flask_jwt_extended import get_jwt_identity
 from sqlalchemy import or_
+from sqlalchemy.orm import joinedload
 
 from app.extensions import db
-from app.models import User, Role, Property, Application
+from app.models import (
+    User,
+    Role,
+    Property,
+    PropertyImage,
+    Application,
+    PropertyModeration,
+)
 from app.auth.decorators import roles_required
 
+
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
+
+
+def serialize_admin_property(item):
+    images = sorted(
+        item.images,
+        key=lambda image: (not image.is_primary, image.image_id)
+    )
+
+    latest_review = (
+        PropertyModeration.query
+        .filter_by(property_id=item.property_id)
+        .order_by(PropertyModeration.reviewed_at.desc())
+        .first()
+    )
+
+    return {
+        "property_id": item.property_id,
+        "property_name": item.property_name,
+        "property_type": item.property_type,
+        "location": item.location,
+        "description": item.description,
+        "monthly_rent": str(item.monthly_rent),
+        "bedrooms": item.bedrooms,
+        "bathrooms": item.bathrooms,
+        "floor_area": (
+            str(item.floor_area)
+            if item.floor_area is not None else None
+        ),
+        "furnished": item.furnished,
+        "amenities": item.amenities or [],
+        "availability_status": item.availability_status,
+        "approval_status": item.approval_status,
+        "primary_image": images[0].image_url if images else None,
+        "images": [
+            {
+                "image_id": image.image_id,
+                "image_url": image.image_url,
+                "is_primary": image.is_primary,
+            }
+            for image in images
+        ],
+        "created_at": (
+            item.created_at.isoformat()
+            if item.created_at else None
+        ),
+        "owner": {
+            "user_id": item.owner.user_id,
+            "full_name": item.owner.full_name,
+            "email": item.owner.email,
+            "phone_number": item.owner.phone_number,
+        },
+        "latest_review": (
+            {
+                "decision": latest_review.decision,
+                "rejection_reason": latest_review.rejection_reason,
+                "reviewed_at": (
+                    latest_review.reviewed_at.isoformat()
+                    if latest_review.reviewed_at else None
+                ),
+                "administrator": latest_review.administrator.full_name,
+            }
+            if latest_review else None
+        ),
+    }
+
+
+def serialize_moderation_record(record):
+    return {
+        "moderation_id": record.moderation_id,
+        "decision": record.decision,
+        "rejection_reason": record.rejection_reason,
+        "reviewed_at": (
+            record.reviewed_at.isoformat()
+            if record.reviewed_at else None
+        ),
+        "administrator": {
+            "user_id": record.administrator.user_id,
+            "full_name": record.administrator.full_name,
+            "email": record.administrator.email,
+        },
+    }
 
 
 @admin_bp.get("/dashboard")
@@ -15,16 +106,28 @@ def admin_dashboard():
         "success": True,
         "stats": {
             "total_users": User.query.count(),
-            "total_tenants": User.query.join(Role).filter(Role.role_name == "Tenant").count(),
-            "total_landlords": User.query.join(Role).filter(Role.role_name == "Landlord").count(),
+            "total_tenants": User.query.join(Role).filter(
+                Role.role_name == "Tenant"
+            ).count(),
+            "total_landlords": User.query.join(Role).filter(
+                Role.role_name == "Landlord"
+            ).count(),
             "active_users": User.query.filter_by(is_active=True).count(),
             "inactive_users": User.query.filter_by(is_active=False).count(),
             "total_properties": Property.query.count(),
-            "pending_properties": Property.query.filter_by(approval_status="pending").count(),
-            "approved_properties": Property.query.filter_by(approval_status="approved").count(),
-            "rejected_properties": Property.query.filter_by(approval_status="rejected").count(),
+            "pending_properties": Property.query.filter_by(
+                approval_status="pending"
+            ).count(),
+            "approved_properties": Property.query.filter_by(
+                approval_status="approved"
+            ).count(),
+            "rejected_properties": Property.query.filter_by(
+                approval_status="rejected"
+            ).count(),
             "total_applications": Application.query.count(),
-            "pending_applications": Application.query.filter_by(application_status="pending").count(),
+            "pending_applications": Application.query.filter_by(
+                application_status="pending"
+            ).count(),
         }
     }), 200
 
@@ -38,10 +141,11 @@ def get_users():
     status = request.args.get("status", "").strip().lower()
 
     if search:
+        search_term = f"%{search}%"
         query = query.filter(or_(
-            User.full_name.ilike(f"%{search}%"),
-            User.email.ilike(f"%{search}%"),
-            User.phone_number.ilike(f"%{search}%")
+            User.full_name.ilike(search_term),
+            User.email.ilike(search_term),
+            User.phone_number.ilike(search_term)
         ))
 
     if role:
@@ -64,7 +168,10 @@ def get_users():
             "phone_number": user.phone_number,
             "role": user.role.role_name,
             "is_active": user.is_active,
-            "created_at": user.created_at.isoformat() if user.created_at else None
+            "created_at": (
+                user.created_at.isoformat()
+                if user.created_at else None
+            ),
         } for user in users]
     }), 200
 
@@ -75,16 +182,25 @@ def update_user_status(user_id):
     user = db.session.get(User, user_id)
 
     if not user:
-        return jsonify({"success": False, "message": "User not found."}), 404
+        return jsonify({
+            "success": False,
+            "message": "User not found."
+        }), 404
 
     if user.role.role_name == "Administrator":
-        return jsonify({"success": False, "message": "Admin accounts cannot be deactivated here."}), 403
+        return jsonify({
+            "success": False,
+            "message": "Admin accounts cannot be deactivated here."
+        }), 403
 
     data = request.get_json(silent=True) or {}
     is_active = data.get("is_active")
 
     if not isinstance(is_active, bool):
-        return jsonify({"success": False, "message": "is_active must be true or false."}), 400
+        return jsonify({
+            "success": False,
+            "message": "is_active must be true or false."
+        }), 400
 
     user.is_active = is_active
     db.session.commit()
@@ -100,9 +216,26 @@ def update_user_status(user_id):
 @roles_required("Administrator")
 def get_all_properties():
     status = request.args.get("status", "").strip().lower()
-    query = Property.query
 
-    if status in ("pending", "approved", "rejected"):
+    allowed_statuses = ("pending", "approved", "rejected")
+
+    if status and status not in allowed_statuses:
+        return jsonify({
+            "success": False,
+            "message": (
+                "status must be pending, approved or rejected."
+            )
+        }), 400
+
+    query = (
+        Property.query
+        .options(
+            joinedload(Property.owner),
+            joinedload(Property.images),
+        )
+    )
+
+    if status:
         query = query.filter_by(approval_status=status)
 
     properties = query.order_by(Property.created_at.desc()).all()
@@ -110,17 +243,35 @@ def get_all_properties():
     return jsonify({
         "success": True,
         "total": len(properties),
-        "properties": [{
-            "property_id": item.property_id,
-            "property_name": item.property_name,
-            "property_type": item.property_type,
-            "location": item.location,
-            "monthly_rent": float(item.monthly_rent),
-            "approval_status": item.approval_status,
-            "availability_status": item.availability_status,
-            "owner": item.owner.full_name,
-            "owner_email": item.owner.email
-        } for item in properties]
+        "properties": [
+            serialize_admin_property(item)
+            for item in properties
+        ]
+    }), 200
+
+
+@admin_bp.get("/properties/<int:property_id>")
+@roles_required("Administrator")
+def get_admin_property_details(property_id):
+    item = (
+        Property.query
+        .options(
+            joinedload(Property.owner),
+            joinedload(Property.images),
+        )
+        .filter_by(property_id=property_id)
+        .first()
+    )
+
+    if not item:
+        return jsonify({
+            "success": False,
+            "message": "Property not found."
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "property": serialize_admin_property(item)
     }), 200
 
 
@@ -130,21 +281,122 @@ def moderate_property(property_id):
     item = db.session.get(Property, property_id)
 
     if not item:
-        return jsonify({"success": False, "message": "Property not found."}), 404
+        return jsonify({
+            "success": False,
+            "message": "Property not found."
+        }), 404
 
     data = request.get_json(silent=True) or {}
-    decision = data.get("approval_status", "").strip().lower()
+
+    decision = data.get("approval_status")
+
+    if not isinstance(decision, str):
+        return jsonify({
+            "success": False,
+            "message": "approval_status must be approved or rejected."
+        }), 400
+
+    decision = decision.strip().lower()
 
     if decision not in ("approved", "rejected"):
-        return jsonify({"success": False, "message": "approval_status must be approved or rejected."}), 400
+        return jsonify({
+            "success": False,
+            "message": "approval_status must be approved or rejected."
+        }), 400
 
-    item.approval_status = decision
-    db.session.commit()
+    rejection_reason = data.get("rejection_reason", "")
+
+    if rejection_reason is None:
+        rejection_reason = ""
+
+    if not isinstance(rejection_reason, str):
+        return jsonify({
+            "success": False,
+            "message": "rejection_reason must be text."
+        }), 400
+
+    rejection_reason = rejection_reason.strip()
+
+    if decision == "rejected" and not rejection_reason:
+        return jsonify({
+            "success": False,
+            "message": "A rejection reason is required."
+        }), 400
+
+    if decision == "approved":
+        rejection_reason = None
+
+    try:
+        administrator_id = int(get_jwt_identity())
+    except (TypeError, ValueError):
+        return jsonify({
+            "success": False,
+            "message": "Administrator identity could not be verified."
+        }), 401
+
+    administrator = db.session.get(User, administrator_id)
+
+    if (
+        not administrator
+        or not administrator.is_active
+        or not administrator.role
+        or administrator.role.role_name != "Administrator"
+    ):
+        return jsonify({
+            "success": False,
+            "message": "Administrator account could not be verified."
+        }), 403
+
+    review = PropertyModeration(
+        property_id=item.property_id,
+        administrator_id=administrator.user_id,
+        decision=decision,
+        rejection_reason=rejection_reason,
+    )
+
+    try:
+        item.approval_status = decision
+        db.session.add(review)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
 
     return jsonify({
         "success": True,
         "message": f"Property {decision} successfully.",
-        "approval_status": item.approval_status
+        "approval_status": item.approval_status,
+        "review": serialize_moderation_record(review),
+    }), 200
+
+
+@admin_bp.get("/properties/<int:property_id>/moderation-history")
+@roles_required("Administrator")
+def get_property_moderation_history(property_id):
+    item = db.session.get(Property, property_id)
+
+    if not item:
+        return jsonify({
+            "success": False,
+            "message": "Property not found."
+        }), 404
+
+    records = (
+        PropertyModeration.query
+        .options(joinedload(PropertyModeration.administrator))
+        .filter_by(property_id=property_id)
+        .order_by(PropertyModeration.reviewed_at.desc())
+        .all()
+    )
+
+    return jsonify({
+        "success": True,
+        "property_id": property_id,
+        "total": len(records),
+        "history": [
+            serialize_moderation_record(record)
+            for record in records
+        ]
     }), 200
 
 
@@ -157,7 +409,9 @@ def get_all_applications():
     if status:
         query = query.filter_by(application_status=status)
 
-    applications = query.order_by(Application.application_date.desc()).all()
+    applications = query.order_by(
+        Application.application_date.desc()
+    ).all()
 
     return jsonify({
         "success": True,
@@ -165,7 +419,10 @@ def get_all_applications():
         "applications": [{
             "application_id": item.application_id,
             "application_status": item.application_status,
-            "application_date": item.application_date.isoformat() if item.application_date else None,
+            "application_date": (
+                item.application_date.isoformat()
+                if item.application_date else None
+            ),
             "applicant": item.applicant.full_name,
             "applicant_email": item.applicant.email,
             "property": item.property.property_name,

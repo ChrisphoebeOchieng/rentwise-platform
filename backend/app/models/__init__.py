@@ -6,6 +6,7 @@ from app.models.tenancy import Tenancy
 from app.models.payment import Payment
 from app.models.maintenance import MaintenanceRequest
 from app.models.notification import Notification
+from app.models.property_moderation import PropertyModeration
 
 __all__ = [
     "Role",
@@ -17,4 +18,5 @@ __all__ = [
     "Payment",
     "MaintenanceRequest",
     "Notification",
+    "PropertyModeration",
 ]
