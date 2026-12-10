@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from app.extensions import db
@@ -194,4 +194,314 @@ def tenant_dashboard():
         ],
         "maintenance_requests": maintenance_data,
         "notifications": notification_data,
+    }), 200
+
+
+# ---------------------------------------------------------------------------
+# TENANT MAINTENANCE REQUESTS
+# ---------------------------------------------------------------------------
+
+def get_current_tenant_for_maintenance():
+    user_id = int(get_jwt_identity())
+    user = db.session.get(User, user_id)
+
+    if not user or not user.is_active:
+        return None, (jsonify({
+            "success": False,
+            "message": "Your account could not be verified.",
+        }), 401)
+
+    if user.role.role_name != "Tenant":
+        return None, (jsonify({
+            "success": False,
+            "message": "You are not authorised to access tenant maintenance.",
+        }), 403)
+
+    return user, None
+
+
+def serialize_tenant_maintenance(maintenance):
+    return {
+        "request_id": maintenance.request_id,
+        "description": maintenance.description,
+        "priority": maintenance.priority,
+        "request_status": maintenance.request_status,
+        "resolution_details": maintenance.resolution_details,
+        "request_date": maintenance.request_date.isoformat(),
+        "property": {
+            "property_id": maintenance.property.property_id,
+            "property_name": maintenance.property.property_name,
+            "location": maintenance.property.location,
+        },
+    }
+
+
+@tenant_bp.get("/maintenance")
+@jwt_required()
+def get_tenant_maintenance():
+    tenant, error = get_current_tenant_for_maintenance()
+    if error:
+        return error
+
+    requests = (
+        MaintenanceRequest.query
+        .filter_by(tenant_id=tenant.user_id)
+        .order_by(MaintenanceRequest.request_date.desc())
+        .all()
+    )
+
+    active_tenancies = (
+        Tenancy.query
+        .join(Application, Tenancy.application_id == Application.application_id)
+        .filter(
+            Tenancy.tenant_id == tenant.user_id,
+            Tenancy.tenancy_status == "active",
+        )
+        .all()
+    )
+
+    eligible_properties = {
+        tenancy.application.property.property_id:
+        tenancy.application.property
+        for tenancy in active_tenancies
+    }
+
+    return jsonify({
+        "success": True,
+        "total": len(requests),
+        "properties": [
+            {
+                "property_id": property_record.property_id,
+                "property_name": property_record.property_name,
+                "location": property_record.location,
+            }
+            for property_record in eligible_properties.values()
+        ],
+        "requests": [
+            serialize_tenant_maintenance(item) for item in requests
+        ],
+    }), 200
+
+
+@tenant_bp.post("/maintenance")
+@jwt_required()
+def create_tenant_maintenance():
+    tenant, error = get_current_tenant_for_maintenance()
+    if error:
+        return error
+
+    data = request.get_json(silent=True) or {}
+    description = data.get("description")
+    priority = str(data.get("priority", "medium")).strip().lower()
+    property_id = data.get("property_id")
+
+    if not isinstance(description, str) or not description.strip():
+        return jsonify({
+            "success": False,
+            "message": "Describe the maintenance issue.",
+        }), 400
+
+    description = description.strip()
+    if len(description) > 5000:
+        return jsonify({
+            "success": False,
+            "message": "Description cannot exceed 5000 characters.",
+        }), 400
+
+    if priority not in {"low", "medium", "high", "urgent"}:
+        return jsonify({
+            "success": False,
+            "message": "Select a valid priority.",
+        }), 400
+
+    if property_id is not None:
+        try:
+            property_id = int(property_id)
+        except (TypeError, ValueError):
+            return jsonify({
+                "success": False,
+                "message": "Invalid property.",
+            }), 400
+
+    active_tenancies = (
+        Tenancy.query
+        .join(Application, Tenancy.application_id == Application.application_id)
+        .filter(
+            Tenancy.tenant_id == tenant.user_id,
+            Tenancy.tenancy_status == "active",
+        )
+        .all()
+    )
+
+    eligible_properties = {
+        tenancy.application.property.property_id:
+        tenancy.application.property
+        for tenancy in active_tenancies
+    }
+
+    if not eligible_properties:
+        return jsonify({
+            "success": False,
+            "message": "You need an active tenancy to submit a maintenance request.",
+        }), 403
+
+    if property_id is None:
+        if len(eligible_properties) != 1:
+            return jsonify({
+                "success": False,
+                "message": "Select the property this request relates to.",
+            }), 400
+        property_id = next(iter(eligible_properties))
+
+    if property_id not in eligible_properties:
+        return jsonify({
+            "success": False,
+            "message": "You can only request maintenance for a property you currently rent.",
+        }), 403
+
+    maintenance = MaintenanceRequest(
+        property_id=property_id,
+        tenant_id=tenant.user_id,
+        description=description,
+        priority=priority,
+        request_status="pending",
+    )
+    db.session.add(maintenance)
+    db.session.flush()
+
+    landlord_id = eligible_properties[property_id].owner_id
+    db.session.add(Notification(
+        user_id=landlord_id,
+        message=(
+            f"{tenant.full_name} submitted a maintenance request for "
+            f"{eligible_properties[property_id].property_name}."
+        ),
+        notification_type="maintenance",
+    ))
+
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Maintenance request submitted successfully.",
+        "request": serialize_tenant_maintenance(maintenance),
+    }), 201
+
+
+@tenant_bp.get("/maintenance/<int:request_id>")
+@jwt_required()
+def get_tenant_maintenance_detail(request_id):
+    tenant, error = get_current_tenant_for_maintenance()
+    if error:
+        return error
+
+    maintenance = MaintenanceRequest.query.filter_by(
+        request_id=request_id,
+        tenant_id=tenant.user_id,
+    ).first()
+
+    if not maintenance:
+        return jsonify({
+            "success": False,
+            "message": "Maintenance request not found.",
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "request": serialize_tenant_maintenance(maintenance),
+    }), 200
+
+
+# ---------------------------------------------------------------------------
+# TENANT PAYMENT HISTORY
+# ---------------------------------------------------------------------------
+
+def serialize_tenant_payment_detail(payment):
+    data = serialize_payment(payment)
+    tenancy = payment.tenancy
+    property_record = tenancy.application.property
+
+    data.update({
+        "tenancy_id": tenancy.tenancy_id,
+        "created_at": payment.created_at.isoformat() if payment.created_at else None,
+        "property": {
+            "property_id": property_record.property_id,
+            "property_name": property_record.property_name,
+            "location": property_record.location,
+        },
+    })
+    return data
+
+
+def get_tenant_payment_query(tenant):
+    return (
+        Payment.query
+        .join(Tenancy, Payment.tenancy_id == Tenancy.tenancy_id)
+        .filter(Tenancy.tenant_id == tenant.user_id)
+    )
+
+
+@tenant_bp.get("/payments")
+@jwt_required()
+def get_tenant_payments():
+    tenant, error = get_current_tenant_for_maintenance()
+    if error:
+        return error
+
+    payments = (
+        get_tenant_payment_query(tenant)
+        .order_by(Payment.created_at.desc())
+        .all()
+    )
+
+    total_due = sum(
+        (item.amount_due for item in payments),
+        Decimal("0.00"),
+    )
+    total_paid = sum(
+        (item.amount_paid for item in payments),
+        Decimal("0.00"),
+    )
+    outstanding = sum(
+        (item.balance for item in payments),
+        Decimal("0.00"),
+    )
+
+    return jsonify({
+        "success": True,
+        "total": len(payments),
+        "summary": {
+            "total_due": str(total_due),
+            "total_paid": str(total_paid),
+            "outstanding_balance": str(outstanding),
+            "paid_count": sum(item.payment_status == "paid" for item in payments),
+            "partial_count": sum(item.payment_status == "partial" for item in payments),
+            "pending_count": sum(item.payment_status == "pending" for item in payments),
+        },
+        "payments": [
+            serialize_tenant_payment_detail(item) for item in payments
+        ],
+    }), 200
+
+
+@tenant_bp.get("/payments/<int:payment_id>")
+@jwt_required()
+def get_tenant_payment_detail(payment_id):
+    tenant, error = get_current_tenant_for_maintenance()
+    if error:
+        return error
+
+    payment = get_tenant_payment_query(tenant).filter(
+        Payment.payment_id == payment_id
+    ).first()
+
+    if not payment:
+        return jsonify({
+            "success": False,
+            "message": "Payment record not found.",
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "payment": serialize_tenant_payment_detail(payment),
     }), 200

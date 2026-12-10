@@ -4,7 +4,7 @@ from decimal import Decimal
 from flask_jwt_extended import create_access_token
 
 from app.extensions import db
-from app.models import Application, Notification, Property, PropertyImage, Role, Tenancy, User
+from app.models import Application, MaintenanceRequest, Notification, Property, PropertyImage, Role, Tenancy, User
 
 
 def create_user(role_name, full_name, email, phone_number):
@@ -1156,3 +1156,222 @@ def test_landlord_tenant_search_and_status_filter(client, app):
     assert response.status_code == 200
     assert response.json["total"] == 1
     assert response.json["tenants"][0]["full_name"] == "Searchable Tenant"
+
+
+# ---------------------------------------------------------------------------
+# MAINTENANCE MANAGEMENT TESTS
+# ---------------------------------------------------------------------------
+
+def create_active_tenancy_for_maintenance(landlord, tenant, property_name):
+    property_record, application = create_approved_application(
+        landlord, tenant, property_name
+    )
+    tenancy = Tenancy(
+        application_id=application.application_id,
+        tenant_id=tenant.user_id,
+        start_date=date(2027, 1, 1),
+        monthly_rent=Decimal("45000.00"),
+        tenancy_status="active",
+    )
+    db.session.add(tenancy)
+    db.session.commit()
+    return property_record, tenancy
+
+
+def test_landlord_maintenance_is_scoped_to_owned_properties(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Maintenance Owner", "maintenance-owner@test.com", "0700000401"
+        )
+        other_landlord = create_user(
+            "Landlord", "Other Maintenance Owner", "other-maintenance@test.com", "0700000402"
+        )
+        tenant_one = create_user(
+            "Tenant", "Maintenance Tenant One", "maintenance-tenant-one@test.com", "0700000403"
+        )
+        tenant_two = create_user(
+            "Tenant", "Maintenance Tenant Two", "maintenance-tenant-two@test.com", "0700000404"
+        )
+
+        property_one, _ = create_active_tenancy_for_maintenance(
+            landlord, tenant_one, "Owner One Property"
+        )
+        property_two, _ = create_active_tenancy_for_maintenance(
+            other_landlord, tenant_two, "Owner Two Property"
+        )
+
+        db.session.add_all([
+            MaintenanceRequest(
+                property_id=property_one.property_id,
+                tenant_id=tenant_one.user_id,
+                description="Leaking kitchen tap",
+                priority="high",
+            ),
+            MaintenanceRequest(
+                property_id=property_two.property_id,
+                tenant_id=tenant_two.user_id,
+                description="Broken window",
+                priority="medium",
+            ),
+        ])
+        db.session.commit()
+        headers = login_headers(landlord)
+
+    response = client.get("/api/landlord/maintenance", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json["total"] == 1
+    assert response.json["requests"][0]["description"] == "Leaking kitchen tap"
+
+
+def test_landlord_can_update_maintenance_and_notify_tenant(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Update Owner", "update-maintenance@test.com", "0700000405"
+        )
+        tenant = create_user(
+            "Tenant", "Update Tenant", "update-tenant-maintenance@test.com", "0700000406"
+        )
+        property_record, _ = create_active_tenancy_for_maintenance(
+            landlord, tenant, "Maintenance Update Home"
+        )
+        maintenance = MaintenanceRequest(
+            property_id=property_record.property_id,
+            tenant_id=tenant.user_id,
+            description="Electrical socket is not working",
+            priority="urgent",
+        )
+        db.session.add(maintenance)
+        db.session.commit()
+        request_id = maintenance.request_id
+        tenant_id = tenant.user_id
+        headers = login_headers(landlord)
+
+    response = client.patch(
+        f"/api/landlord/maintenance/{request_id}",
+        headers=headers,
+        json={
+            "request_status": "in_progress",
+            "resolution_details": "An electrician has been scheduled.",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json["request"]["request_status"] == "in_progress"
+    assert response.json["request"]["resolution_details"] == (
+        "An electrician has been scheduled."
+    )
+
+    with app.app_context():
+        notification = Notification.query.filter_by(
+            user_id=tenant_id,
+            notification_type="maintenance",
+        ).first()
+        assert notification is not None
+        assert "in progress" in notification.message.lower()
+
+
+def test_landlord_cannot_access_another_landlords_maintenance(client, app):
+    with app.app_context():
+        owner_one = create_user(
+            "Landlord", "Private Owner One", "private-owner-one@test.com", "0700000407"
+        )
+        owner_two = create_user(
+            "Landlord", "Private Owner Two", "private-owner-two@test.com", "0700000408"
+        )
+        tenant = create_user(
+            "Tenant", "Private Maintenance Tenant", "private-maintenance@test.com", "0700000409"
+        )
+        property_record, _ = create_active_tenancy_for_maintenance(
+            owner_two, tenant, "Private Maintenance Property"
+        )
+        maintenance = MaintenanceRequest(
+            property_id=property_record.property_id,
+            tenant_id=tenant.user_id,
+            description="Private property issue",
+            priority="low",
+        )
+        db.session.add(maintenance)
+        db.session.commit()
+        request_id = maintenance.request_id
+        headers = login_headers(owner_one)
+
+    response = client.get(
+        f"/api/landlord/maintenance/{request_id}",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_tenant_can_submit_maintenance_for_active_tenancy(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Submission Owner", "submission-owner@test.com", "0700000410"
+        )
+        tenant = create_user(
+            "Tenant", "Submitting Tenant", "submitting-tenant@test.com", "0700000411"
+        )
+        property_record, _ = create_active_tenancy_for_maintenance(
+            landlord, tenant, "Tenant Maintenance Home"
+        )
+        property_id = property_record.property_id
+        landlord_id = landlord.user_id
+        headers = login_headers(tenant)
+
+    response = client.post(
+        "/api/tenant/maintenance",
+        headers=headers,
+        json={
+            "property_id": property_id,
+            "description": "The bathroom shower is leaking.",
+            "priority": "high",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json["request"]["priority"] == "high"
+    assert response.json["request"]["request_status"] == "pending"
+
+    with app.app_context():
+        maintenance = MaintenanceRequest.query.filter_by(
+            tenant_id=tenant.user_id,
+            property_id=property_id,
+        ).first()
+        assert maintenance is not None
+        notification = Notification.query.filter_by(
+            user_id=landlord_id,
+            notification_type="maintenance",
+        ).first()
+        assert notification is not None
+
+
+def test_tenant_cannot_submit_maintenance_for_unrented_property(client, app):
+    with app.app_context():
+        landlord = create_user(
+            "Landlord", "Unrented Owner", "unrented-owner@test.com", "0700000412"
+        )
+        other_landlord = create_user(
+            "Landlord", "Rented Owner", "rented-owner@test.com", "0700000413"
+        )
+        tenant = create_user(
+            "Tenant", "Unrented Tenant", "unrented-tenant@test.com", "0700000414"
+        )
+        create_active_tenancy_for_maintenance(
+            other_landlord, tenant, "Tenant Actual Rental"
+        )
+        property_record = create_property(landlord, "Property Not Rented")
+        property_id = property_record.property_id
+        headers = login_headers(tenant)
+
+    response = client.post(
+        "/api/tenant/maintenance",
+        headers=headers,
+        json={
+            "property_id": property_id,
+            "description": "Please repair the gate.",
+            "priority": "medium",
+        },
+    )
+
+    assert response.status_code == 403

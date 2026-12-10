@@ -19,6 +19,8 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../services/api";
 import "../styles/tenant-dashboard.css";
+import TenantMaintenancePanel from "./TenantMaintenancePanel";
+import TenantPaymentsPanel from "./TenantPaymentsPanel";
 
 function formatMoney(value) {
   const amount = Number(value || 0);
@@ -127,7 +129,7 @@ function TenantDashboard() {
 
   const summary = dashboard?.summary || {};
   const applications = dashboard?.applications || [];
-  const payments = dashboard?.payments || [];
+  const payments = dashboard?.recent_payments || [];
   const maintenance = dashboard?.maintenance_requests || [];
   const notifications = dashboard?.notifications || [];
   const tenancy = dashboard?.tenancy;
@@ -320,69 +322,9 @@ function TenantDashboard() {
         </section>
 
         <section className="tenant-bottom-grid">
-          <article className="tenant-panel" id="payments">
-            <div className="tenant-panel__heading">
-              <div>
-                <span className="tenant-eyebrow">FINANCIAL RECORDS</span>
-                <h2>Recent payments</h2>
-              </div>
-              <span className="tenant-section-count">{payments.length} records</span>
-            </div>
+          <TenantPaymentsPanel />
 
-            {payments.length ? (
-              <div className="tenant-activity-list">
-                {payments.slice(0, 5).map((payment) => (
-                  <div className="tenant-activity" key={payment.payment_id}>
-                    <span className="tenant-activity__icon"><CreditCard size={17} /></span>
-                    <div className="tenant-activity__details">
-                      <strong>{formatMoney(payment.amount_paid)}</strong>
-                      <span>{formatDate(payment.payment_date)}</span>
-                    </div>
-                    <StatusBadge status={payment.payment_status} />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={Wallet}
-                title="No payment records"
-                description="Your recorded rent payments will appear here."
-              />
-            )}
-          </article>
-
-          <article className="tenant-panel" id="maintenance">
-            <div className="tenant-panel__heading">
-              <div>
-                <span className="tenant-eyebrow">PROPERTY CARE</span>
-                <h2>Maintenance requests</h2>
-              </div>
-              <span className="tenant-section-count">{maintenance.length} requests</span>
-            </div>
-
-            {maintenance.length ? (
-              <div className="tenant-activity-list">
-                {maintenance.slice(0, 5).map((request) => (
-                  <div className="tenant-maintenance" key={request.request_id}>
-                    <span className="tenant-activity__icon"><Wrench size={17} /></span>
-                    <div className="tenant-activity__details">
-                      <strong>{request.description}</strong>
-                      <span>
-                        {request.property_name || "Property"} · {formatDate(request.request_date)}
-                      </span>
-                    </div>
-                    <StatusBadge status={request.request_status} />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={Wrench}
-                title="No maintenance requests"
-                description="Requests you submit about your rental property will appear here."
-              />
-            )}
-          </article>
+          <TenantMaintenancePanel />
         </section>
 
         <footer className="tenant-footer">

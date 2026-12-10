@@ -47,3 +47,5 @@ class MaintenanceRequest(db.Model):
         "Property",
         back_populates="maintenance_requests"
     )
+
+    tenant = db.relationship("User", foreign_keys=[tenant_id])

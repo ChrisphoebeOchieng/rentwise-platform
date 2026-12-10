@@ -1,3 +1,4 @@
+@import "./tenant-payments.css";
 .tenant-dashboard {
   min-height: 100vh;
   background: var(--color-ivory, #faf8f3);

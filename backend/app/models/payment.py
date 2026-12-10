@@ -27,6 +27,16 @@ class Payment(db.Model):
     payment_method = db.Column(db.String(50))
     transaction_reference = db.Column(db.String(100), unique=True)
 
+    # Safaricom Daraja transaction tracking
+    merchant_request_id = db.Column(db.String(100), nullable=True)
+    checkout_request_id = db.Column(
+        db.String(100),
+        unique=True,
+        nullable=True
+    )
+    mpesa_result_code = db.Column(db.String(20), nullable=True)
+    mpesa_result_description = db.Column(db.String(255), nullable=True)
+
     payment_status = db.Column(
         db.String(30),
         default="pending",

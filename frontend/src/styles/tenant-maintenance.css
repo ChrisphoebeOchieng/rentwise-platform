@@ -1,0 +1,76 @@
+.tm-panel { margin-top: 19px; }
+.tm-heading { align-items: flex-start; }
+.tm-intro { margin: 7px 0 0; color: #8c8177; font-size: 12px; }
+.tm-new-button, .tm-submit-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 15px; border: 0; border-radius: 7px;
+  background: #30251f; color: #fff; font: inherit; font-size: 11px;
+  font-weight: 600; cursor: pointer; transition: background .2s, transform .2s;
+}
+.tm-new-button:hover, .tm-submit-button:hover { background: #59483d; }
+.tm-new-button:disabled, .tm-submit-button:disabled { opacity: .55; cursor: not-allowed; }
+.tm-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 5px 0 22px; }
+.tm-summary > div { padding: 13px 15px; border: 1px solid #eee8df; border-radius: 8px; background: #fcfbf8; }
+.tm-summary span, .tm-summary strong { display: block; }
+.tm-summary span { color: #8c8177; font-size: 10px; }
+.tm-summary strong { margin-top: 5px; color: #30251f; font-family: var(--font-heading, "Cormorant Garamond"), serif; font-size: 25px; }
+.tm-alert { display: flex; align-items: center; gap: 9px; margin: 12px 0; padding: 12px 14px; border-radius: 7px; font-size: 12px; }
+.tm-alert--error { background: #fff1ee; color: #a13d2c; }
+.tm-alert--success { background: #edf7ef; color: #28613a; }
+.tm-form { display: grid; gap: 15px; margin: 18px 0 25px; padding: 22px; border: 1px solid #e9e2d7; border-radius: 9px; background: #fcfbf8; }
+.tm-form-heading h3, .tm-history-heading h3 { margin: 0; color: #30251f; font-family: var(--font-heading, "Cormorant Garamond"), serif; font-size: 23px; }
+.tm-form-heading .tenant-eyebrow { margin-bottom: 4px; }
+.tm-field { display: grid; gap: 7px; color: #59483d; font-size: 11px; font-weight: 600; }
+.tm-field input, .tm-field select, .tm-field textarea {
+  width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #e5ddd1;
+  border-radius: 6px; outline: none; background: #fff; color: #30251f;
+  font: inherit; font-size: 12px;
+}
+.tm-field input:focus, .tm-field select:focus, .tm-field textarea:focus { border-color: #b69a69; box-shadow: 0 0 0 3px #b69a691c; }
+.tm-field textarea { resize: vertical; min-height: 100px; }
+.tm-field small { color: #9a9086; font-size: 10px; font-weight: 400; text-align: right; }
+.tm-selected-property { display: grid; gap: 4px; padding: 12px 14px; border-radius: 7px; background: #f2eee5; }
+.tm-selected-property span, .tm-selected-property small { color: #8c8177; font-size: 10px; }
+.tm-selected-property strong { color: #30251f; font-size: 12px; }
+.tm-form-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.tm-cancel-button { padding: 0 15px; border: 1px solid #e5ddd1; border-radius: 7px; background: #fff; color: #59483d; font: inherit; font-size: 11px; cursor: pointer; }
+.tm-submit-button { min-height: 39px; }
+.tm-history-heading { display: flex; align-items: center; justify-content: space-between; margin: 25px 0 13px; padding-top: 20px; border-top: 1px solid #eee8df; }
+.tm-history-heading .tenant-eyebrow { margin-bottom: 3px; }
+.tm-refresh { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #e9e2d7; border-radius: 50%; background: #fff; color: #806c4e; cursor: pointer; }
+.tm-request-list { display: grid; gap: 11px; }
+.tm-request { padding: 16px; border: 1px solid #eee8df; border-radius: 8px; }
+.tm-request-top { display: flex; align-items: center; gap: 11px; }
+.tm-request-icon { width: 35px; height: 35px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #f3eee5; color: #947b55; }
+.tm-request-main { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.tm-request-main strong { overflow: hidden; color: #30251f; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.tm-request-main span { color: #9a9086; font-size: 10px; }
+.tm-status { padding: 5px 8px; border-radius: 20px; background: #f3eee5; color: #806c4e; font-size: 9px; font-weight: 700; text-transform: capitalize; white-space: nowrap; }
+.tm-status--in-progress { background: #edf2fa; color: #49658d; }
+.tm-status--resolved { background: #edf7ef; color: #36734a; }
+.tm-status--rejected { background: #fff1ee; color: #a13d2c; }
+.tm-request-description { margin: 13px 0 10px; color: #59483d; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.tm-request-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tm-priority { padding: 4px 8px; border-radius: 4px; background: #f2eee5; color: #806c4e; font-size: 9px; font-weight: 700; text-transform: capitalize; }
+.tm-priority--high { background: #fff3e6; color: #a45c20; }
+.tm-priority--urgent { background: #fff1ee; color: #a13d2c; }
+.tm-priority--low { background: #edf7ef; color: #36734a; }
+.tm-details-button { border: 0; background: transparent; color: #947b55; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.tm-resolution { margin-top: 13px; padding: 13px; border-left: 2px solid #b69a69; border-radius: 0 6px 6px 0; background: #fcfbf8; }
+.tm-resolution > span { color: #a78a59; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.tm-resolution p { margin: 7px 0 0; color: #59483d; font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tm-resolution .tm-no-update { display: flex; align-items: center; gap: 7px; color: #8c8177; }
+.tm-empty, .tm-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 30px 16px; color: #947b55; text-align: center; }
+.tm-empty strong { color: #59483d; font-family: var(--font-heading, "Cormorant Garamond"), serif; font-size: 19px; }
+.tm-empty p, .tm-loading { margin: 0; color: #8c8177; font-size: 11px; }
+.tm-spin { animation: tm-spin 1s linear infinite; }
+@keyframes tm-spin { to { transform: rotate(360deg); } }
+@media (max-width: 650px) {
+  .tm-panel { padding: 18px; }
+  .tm-heading { flex-direction: column; }
+  .tm-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tm-request-top { flex-wrap: wrap; }
+  .tm-request-main { min-width: calc(100% - 55px); }
+  .tm-status { margin-left: 46px; }
+  .tm-form { padding: 16px; }
+}
