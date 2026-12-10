@@ -11,6 +11,8 @@ const pageTitles = {
   "/portal/landlord/applications": "Applications",
   "/portal/landlord/tenancies": "Tenancies",
   "/portal/landlord/tenants": "Tenants",
+  "/portal/landlord/maintenance": "Maintenance",
+  "/portal/landlord/payments": "Payments",
 };
 
 export default function LandlordLayout() {

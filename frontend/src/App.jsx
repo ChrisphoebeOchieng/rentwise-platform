@@ -10,6 +10,8 @@ import LandlordPropertiesPage from "./pages/LandlordPropertiesPage";
 import LandlordApplicationsPage from "./pages/LandlordApplicationsPage";
 import LandlordTenanciesPage from "./pages/LandlordTenanciesPage";
 import LandlordTenantsPage from "./pages/LandlordTenantsPage";
+import LandlordMaintenancePage from "./pages/LandlordMaintenancePage";
+import LandlordPaymentsPage from "./pages/LandlordPaymentsPage";
 import LandlordLayout from "./components/landlord/LandlordLayout";
 import LandlordDashboard from "./pages/LandlordDashboard";
 import AdminLayout from "./components/admin/AdminLayout";
@@ -47,6 +49,8 @@ function AppRoutes() {
         <Route path="applications" element={<LandlordApplicationsPage />} />
         <Route path="tenancies" element={<LandlordTenanciesPage />} />
         <Route path="tenants" element={<LandlordTenantsPage />} />
+        <Route path="maintenance" element={<LandlordMaintenancePage />} />
+        <Route path="payments" element={<LandlordPaymentsPage />} />
       </Route>
 
       <Route

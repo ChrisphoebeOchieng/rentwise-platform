@@ -41,11 +41,19 @@ const navigation = [
     path: "/portal/landlord/tenants",
     icon: Users,
   },
+  {
+    label: "Maintenance",
+    path: "/portal/landlord/maintenance",
+    icon: Wrench,
+  },
+  {
+    label: "Payments",
+    path: "/portal/landlord/payments",
+    icon: CreditCard,
+  },
 ];
 
 const comingSoon = [
-  { label: "Maintenance", icon: Wrench },
-  { label: "Payments", icon: CreditCard },
   { label: "Profile & settings", icon: UserRound },
 ];
 

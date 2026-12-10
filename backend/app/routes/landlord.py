@@ -1,10 +1,12 @@
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models import Application, Notification, Property, PropertyImage, Tenancy, User
+from app.models import Application, MaintenanceRequest, Notification, Payment, Property, PropertyImage, Tenancy, User
 
 
 landlord_bp = Blueprint("landlord", __name__, url_prefix="/api/landlord")
@@ -1410,3 +1412,464 @@ def get_landlord_tenant(tenant_id):
         "tenant": serialize_landlord_tenant(tenant, landlord),
     }), 200
 
+
+
+# ---------------------------------------------------------------------------
+# LANDLORD MAINTENANCE MANAGEMENT
+# ---------------------------------------------------------------------------
+
+def serialize_landlord_maintenance(maintenance):
+    return {
+        "request_id": maintenance.request_id,
+        "description": maintenance.description,
+        "priority": maintenance.priority,
+        "request_status": maintenance.request_status,
+        "resolution_details": maintenance.resolution_details,
+        "request_date": maintenance.request_date.isoformat(),
+        "property": {
+            "property_id": maintenance.property.property_id,
+            "property_name": maintenance.property.property_name,
+            "location": maintenance.property.location,
+        },
+        "tenant": {
+            "user_id": maintenance.tenant.user_id,
+            "full_name": maintenance.tenant.full_name,
+            "email": maintenance.tenant.email,
+            "phone_number": maintenance.tenant.phone_number,
+        },
+    }
+
+
+def get_landlord_maintenance_query(landlord):
+    return (
+        MaintenanceRequest.query
+        .join(Property, MaintenanceRequest.property_id == Property.property_id)
+        .filter(Property.owner_id == landlord.user_id)
+    )
+
+
+@landlord_bp.get("/maintenance")
+@jwt_required()
+def get_landlord_maintenance():
+    landlord, error = get_current_landlord()
+    if error:
+        return error
+
+    base_query = get_landlord_maintenance_query(landlord)
+
+    stats = {
+        "total": base_query.count(),
+        "pending": base_query.filter(
+            MaintenanceRequest.request_status == "pending"
+        ).count(),
+        "in_progress": base_query.filter(
+            MaintenanceRequest.request_status == "in_progress"
+        ).count(),
+        "resolved": base_query.filter(
+            MaintenanceRequest.request_status == "resolved"
+        ).count(),
+        "rejected": base_query.filter(
+            MaintenanceRequest.request_status == "rejected"
+        ).count(),
+    }
+
+    query = base_query
+    status = request.args.get("status", "").strip().lower()
+    priority = request.args.get("priority", "").strip().lower()
+    search = request.args.get("search", "").strip()
+
+    if status:
+        if status not in {"pending", "in_progress", "resolved", "rejected"}:
+            return jsonify({
+                "success": False,
+                "message": "Invalid maintenance status.",
+            }), 400
+        query = query.filter(MaintenanceRequest.request_status == status)
+
+    if priority:
+        if priority not in {"low", "medium", "high", "urgent"}:
+            return jsonify({
+                "success": False,
+                "message": "Invalid maintenance priority.",
+            }), 400
+        query = query.filter(MaintenanceRequest.priority == priority)
+
+    if search:
+        term = f"%{search}%"
+        query = query.join(
+            User, MaintenanceRequest.tenant_id == User.user_id
+        ).filter(or_(
+            MaintenanceRequest.description.ilike(term),
+            Property.property_name.ilike(term),
+            Property.location.ilike(term),
+            User.full_name.ilike(term),
+            User.email.ilike(term),
+        ))
+
+    requests = query.order_by(
+        MaintenanceRequest.request_date.desc()
+    ).all()
+
+    return jsonify({
+        "success": True,
+        "total": len(requests),
+        "stats": stats,
+        "requests": [
+            serialize_landlord_maintenance(item) for item in requests
+        ],
+    }), 200
+
+
+@landlord_bp.get("/maintenance/<int:request_id>")
+@jwt_required()
+def get_landlord_maintenance_detail(request_id):
+    landlord, error = get_current_landlord()
+    if error:
+        return error
+
+    maintenance = (
+        get_landlord_maintenance_query(landlord)
+        .filter(MaintenanceRequest.request_id == request_id)
+        .first()
+    )
+
+    if not maintenance:
+        return jsonify({
+            "success": False,
+            "message": "Maintenance request not found.",
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "request": serialize_landlord_maintenance(maintenance),
+    }), 200
+
+
+@landlord_bp.patch("/maintenance/<int:request_id>")
+@jwt_required()
+def update_landlord_maintenance(request_id):
+    landlord, error = get_current_landlord()
+    if error:
+        return error
+
+    maintenance = (
+        get_landlord_maintenance_query(landlord)
+        .filter(MaintenanceRequest.request_id == request_id)
+        .first()
+    )
+
+    if not maintenance:
+        return jsonify({
+            "success": False,
+            "message": "Maintenance request not found.",
+        }), 404
+
+    data = request.get_json(silent=True) or {}
+    allowed_statuses = {"pending", "in_progress", "resolved", "rejected"}
+
+    if "request_status" not in data and "resolution_details" not in data:
+        return jsonify({
+            "success": False,
+            "message": "Provide a status or resolution update.",
+        }), 400
+
+    if "request_status" in data:
+        new_status = str(data["request_status"]).strip().lower()
+        if new_status not in allowed_statuses:
+            return jsonify({
+                "success": False,
+                "message": "Invalid maintenance status.",
+            }), 400
+        maintenance.request_status = new_status
+
+    if "resolution_details" in data:
+        details = data["resolution_details"]
+        if details is not None and not isinstance(details, str):
+            return jsonify({
+                "success": False,
+                "message": "Resolution notes must be text.",
+            }), 400
+        details = (details or "").strip()
+        if len(details) > 5000:
+            return jsonify({
+                "success": False,
+                "message": "Resolution notes cannot exceed 5000 characters.",
+            }), 400
+        maintenance.resolution_details = details or None
+
+    db.session.add(Notification(
+        user_id=maintenance.tenant_id,
+        message=(
+            f"Your maintenance request for "
+            f"{maintenance.property.property_name} has been updated to "
+            f"{maintenance.request_status.replace('_', ' ')}."
+        ),
+        notification_type="maintenance",
+    ))
+
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Maintenance request updated successfully.",
+        "request": serialize_landlord_maintenance(maintenance),
+    }), 200
+
+
+# ---------------------------------------------------------------------------
+# LANDLORD PAYMENT MANAGEMENT
+# ---------------------------------------------------------------------------
+
+def serialize_landlord_payment(payment):
+    tenancy = payment.tenancy
+    property_record = tenancy.application.property
+    tenant = tenancy.tenant
+
+    return {
+        "payment_id": payment.payment_id,
+        "tenancy_id": tenancy.tenancy_id,
+        "amount_due": str(payment.amount_due),
+        "amount_paid": str(payment.amount_paid),
+        "balance": str(payment.balance),
+        "payment_status": payment.payment_status,
+        "payment_method": payment.payment_method,
+        "transaction_reference": payment.transaction_reference,
+        "payment_date": payment.payment_date.isoformat() if payment.payment_date else None,
+        "created_at": payment.created_at.isoformat() if payment.created_at else None,
+        "tenant": {
+            "user_id": tenant.user_id,
+            "full_name": tenant.full_name,
+            "email": tenant.email,
+            "phone_number": tenant.phone_number,
+        },
+        "property": {
+            "property_id": property_record.property_id,
+            "property_name": property_record.property_name,
+            "location": property_record.location,
+        },
+    }
+
+
+def get_landlord_payment_query(landlord):
+    return (
+        Payment.query
+        .join(Tenancy, Payment.tenancy_id == Tenancy.tenancy_id)
+        .join(Application, Tenancy.application_id == Application.application_id)
+        .join(Property, Application.property_id == Property.property_id)
+        .filter(Property.owner_id == landlord.user_id)
+    )
+
+
+@landlord_bp.get("/payments")
+@jwt_required()
+def list_landlord_payments():
+    landlord, error_response = get_current_landlord()
+    if error_response:
+        return error_response
+
+    status = request.args.get("status", "").strip().lower()
+    search = request.args.get("search", "").strip()
+
+    if status not in {"", "pending", "partial", "paid"}:
+        return jsonify({
+            "success": False,
+            "message": "Invalid payment status.",
+        }), 400
+
+    base_query = get_landlord_payment_query(landlord)
+    query = base_query
+
+    if status:
+        query = query.filter(Payment.payment_status == status)
+
+    if search:
+        term = f"%{search}%"
+        query = query.filter(or_(
+            User.full_name.ilike(term),
+            User.email.ilike(term),
+            Property.property_name.ilike(term),
+            Property.location.ilike(term),
+            Payment.transaction_reference.ilike(term),
+        )).join(User, Tenancy.tenant_id == User.user_id)
+
+    records = query.order_by(Payment.created_at.desc()).all()
+
+    payments = [serialize_landlord_payment(item) for item in records]
+
+    return jsonify({
+        "success": True,
+        "total": len(payments),
+        "stats": {
+            "total": base_query.count(),
+            "pending": base_query.filter(Payment.payment_status == "pending").count(),
+            "partial": base_query.filter(Payment.payment_status == "partial").count(),
+            "paid": base_query.filter(Payment.payment_status == "paid").count(),
+            "amount_collected": str(sum(
+                (item.amount_paid for item in base_query.all()),
+                Decimal("0.00"),
+            )),
+            "outstanding_balance": str(sum(
+                (item.balance for item in base_query.all()),
+                Decimal("0.00"),
+            )),
+        },
+        "payments": payments,
+    }), 200
+
+
+@landlord_bp.get("/payments/<int:payment_id>")
+@jwt_required()
+def get_landlord_payment(payment_id):
+    landlord, error_response = get_current_landlord()
+    if error_response:
+        return error_response
+
+    payment = get_landlord_payment_query(landlord).filter(
+        Payment.payment_id == payment_id
+    ).first()
+
+    if not payment:
+        return jsonify({
+            "success": False,
+            "message": "Payment record not found.",
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "payment": serialize_landlord_payment(payment),
+    }), 200
+
+
+@landlord_bp.post("/payments")
+@jwt_required()
+def create_landlord_payment():
+    landlord, error_response = get_current_landlord()
+    if error_response:
+        return error_response
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "message": "A valid JSON request body is required.",
+        }), 400
+
+    try:
+        tenancy_id = int(data.get("tenancy_id"))
+        amount_due = Decimal(str(data.get("amount_due")))
+        amount_paid = Decimal(str(data.get("amount_paid", "0")))
+    except (TypeError, ValueError, InvalidOperation):
+        return jsonify({
+            "success": False,
+            "message": "Enter a valid tenancy and payment amount.",
+        }), 400
+
+    if (
+        not amount_due.is_finite()
+        or not amount_paid.is_finite()
+        or amount_due <= 0
+        or amount_paid < 0
+        or amount_paid > amount_due
+    ):
+        return jsonify({
+            "success": False,
+            "message": "Amounts must be valid, positive where required, and paid cannot exceed due.",
+        }), 400
+
+    tenancy = (
+        Tenancy.query
+        .join(Application, Tenancy.application_id == Application.application_id)
+        .join(Property, Application.property_id == Property.property_id)
+        .filter(
+            Tenancy.tenancy_id == tenancy_id,
+            Property.owner_id == landlord.user_id,
+        )
+        .first()
+    )
+
+    if not tenancy:
+        return jsonify({
+            "success": False,
+            "message": "The selected tenancy was not found in your portfolio.",
+        }), 404
+
+    method = str(data.get("payment_method") or "").strip().lower()
+    allowed_methods = {"mpesa", "cash", "bank_transfer", "cheque", "other"}
+
+    if amount_paid > 0 and method not in allowed_methods:
+        return jsonify({
+            "success": False,
+            "message": "Select a valid payment method for a recorded payment.",
+        }), 400
+
+    reference = str(data.get("transaction_reference") or "").strip() or None
+    if reference and len(reference) > 100:
+        return jsonify({
+            "success": False,
+            "message": "Transaction reference cannot exceed 100 characters.",
+        }), 400
+
+    payment_date = None
+    date_value = data.get("payment_date")
+
+    if date_value:
+        try:
+            payment_date = datetime.fromisoformat(
+                str(date_value).replace("Z", "+00:00")
+            )
+        except ValueError:
+            return jsonify({
+                "success": False,
+                "message": "Enter a valid payment date.",
+            }), 400
+    elif amount_paid > 0:
+        payment_date = datetime.now(timezone.utc)
+
+    status = (
+        "pending" if amount_paid == 0
+        else "paid" if amount_paid == amount_due
+        else "partial"
+    )
+
+    payment = Payment(
+        tenancy_id=tenancy.tenancy_id,
+        amount_due=amount_due,
+        amount_paid=amount_paid,
+        payment_date=payment_date,
+        payment_method=method or None,
+        transaction_reference=reference,
+        payment_status=status,
+    )
+
+    try:
+        db.session.add(payment)
+
+        if amount_paid > 0:
+            db.session.add(Notification(
+                user_id=tenancy.tenant_id,
+                message=(
+                    f"A payment of KES {amount_paid:,.2f} has been recorded "
+                    f"for {tenancy.application.property.property_name}."
+                ),
+                notification_type="payment",
+            ))
+
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "message": "This transaction reference has already been used.",
+        }), 409
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "success": False,
+            "message": "Unable to record this payment.",
+        }), 500
+
+    return jsonify({
+        "success": True,
+        "message": "Payment record created successfully.",
+        "payment": serialize_landlord_payment(payment),
+    }), 201
