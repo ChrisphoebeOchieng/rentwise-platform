@@ -51,11 +51,14 @@ const navigation = [
     path: "/portal/landlord/payments",
     icon: CreditCard,
   },
+  {
+    label: "Profile & settings",
+    path: "/portal/landlord/profile",
+    icon: UserRound,
+  },
 ];
 
-const comingSoon = [
-  { label: "Profile & settings", icon: UserRound },
-];
+const comingSoon = [];
 
 export default function LandlordSidebar({ open, onClose }) {
   const { logout } = useAuth();
@@ -108,24 +111,6 @@ export default function LandlordSidebar({ open, onClose }) {
               </NavLink>
             ))}
           </nav>
-        </div>
-
-        <div className="landlord-sidebar__section landlord-sidebar__upcoming">
-          <span className="landlord-sidebar__label">PROPERTY MANAGEMENT</span>
-          <div className="landlord-sidebar__navigation">
-            {comingSoon.map(({ label, icon: Icon }) => (
-              <div
-                className="landlord-sidebar__link is-disabled"
-                key={label}
-                title={`${label} coming soon`}
-                aria-disabled="true"
-              >
-                <Icon size={18} strokeWidth={1.7} />
-                <span>{label}</span>
-                <small>Soon</small>
-              </div>
-            ))}
-          </div>
         </div>
 
         <div className="landlord-sidebar__footer">

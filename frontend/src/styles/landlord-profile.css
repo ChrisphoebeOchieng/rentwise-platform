@@ -1,0 +1,119 @@
+.landlord-profile {
+  display: grid;
+  gap: 22px;
+  max-width: 900px;
+  padding-bottom: 32px;
+}
+
+.landlord-profile__intro h2 {
+  margin: 0 0 6px;
+  color: #252525;
+  font-size: 21px;
+}
+
+.landlord-profile__intro p,
+.landlord-profile__card-heading p {
+  margin: 0;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.landlord-profile__card {
+  padding: 25px;
+  border: 1px solid #ece9e6;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.landlord-profile__card-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 24px;
+}
+
+.landlord-profile__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 11px;
+  background: #f5f0ed;
+  color: #805b4c;
+}
+
+.landlord-profile__card-heading h3 {
+  margin: 0 0 4px;
+  color: #292524;
+  font-size: 16px;
+}
+
+.landlord-profile__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.landlord-profile__fields label {
+  display: grid;
+  gap: 8px;
+  color: #494442;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.landlord-profile__fields input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #e5e0dc;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #292524;
+  font: inherit;
+  font-weight: 400;
+}
+
+.landlord-profile__fields input:focus {
+  border-color: #987464;
+  box-shadow: 0 0 0 3px rgba(152, 116, 100, .12);
+}
+
+.landlord-profile__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  margin-top: 22px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 8px;
+  background: #765747;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.landlord-profile__button:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+.landlord-profile__message {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.landlord-profile__message.error { color: #b42318; }
+.landlord-profile__message.success { color: #21804a; }
+
+@media (max-width: 640px) {
+  .landlord-profile__card { padding: 18px; }
+  .landlord-profile__fields { grid-template-columns: 1fr; }
+}

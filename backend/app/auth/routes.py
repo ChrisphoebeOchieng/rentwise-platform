@@ -1,5 +1,6 @@
-from app.extensions import db
+from app.extensions import db, bcrypt
 from flask import Blueprint, request, jsonify
+from sqlalchemy.exc import IntegrityError
 from flask_jwt_extended import (
     create_access_token,
     jwt_required,
@@ -138,4 +139,96 @@ def current_user():
     return jsonify({
         "success": True,
         "user": serialize_user(user)
+    }), 200
+
+
+
+@auth_bp.put("/profile")
+@jwt_required()
+def update_profile():
+    user_id = get_jwt_identity()
+    user = db.session.get(User, user_id)
+
+    if not user or not user.is_active:
+        return jsonify({"success": False, "message": "User account unavailable."}), 404
+
+    data = request.get_json(silent=True) or {}
+    full_name = str(data.get("full_name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    phone_number = str(data.get("phone_number", "")).strip() or None
+
+    if len(full_name) < 2:
+        return jsonify({"success": False, "message": "Please provide a valid full name."}), 400
+
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return jsonify({"success": False, "message": "Please provide a valid email address."}), 400
+
+    existing_email = User.query.filter(
+        User.email == email,
+        User.user_id != user.user_id
+    ).first()
+
+    if existing_email:
+        return jsonify({"success": False, "message": "That email address is already in use."}), 409
+
+    if phone_number:
+        existing_phone = User.query.filter(
+            User.phone_number == phone_number,
+            User.user_id != user.user_id
+        ).first()
+
+        if existing_phone:
+            return jsonify({"success": False, "message": "That phone number is already in use."}), 409
+
+    user.full_name = full_name
+    user.email = email
+    user.phone_number = phone_number
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"success": False, "message": "Email or phone number is already in use."}), 409
+
+    return jsonify({
+        "success": True,
+        "message": "Profile updated successfully.",
+        "user": serialize_user(user)
+    }), 200
+
+
+@auth_bp.put("/change-password")
+@jwt_required()
+def change_password():
+    user_id = get_jwt_identity()
+    user = db.session.get(User, user_id)
+
+    if not user or not user.is_active:
+        return jsonify({"success": False, "message": "User account unavailable."}), 404
+
+    data = request.get_json(silent=True) or {}
+    current_password = data.get("current_password", "")
+    new_password = data.get("new_password", "")
+
+    if not current_password or not new_password:
+        return jsonify({
+            "success": False,
+            "message": "Current password and new password are required."
+        }), 400
+
+    if not bcrypt.check_password_hash(user.password_hash, current_password):
+        return jsonify({"success": False, "message": "Current password is incorrect."}), 401
+
+    if len(new_password) < 8:
+        return jsonify({
+            "success": False,
+            "message": "New password must contain at least 8 characters."
+        }), 400
+
+    user.password_hash = bcrypt.generate_password_hash(new_password).decode("utf-8")
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Password changed successfully."
     }), 200
