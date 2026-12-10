@@ -74,3 +74,134 @@
   .tm-status { margin-left: 46px; }
   .tm-form { padding: 16px; }
 }
+
+/* RENTWISE — MAINTENANCE PANEL REFINEMENT */
+.tm-panel {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 20px;
+  border-radius: 13px;
+  box-shadow: 0 5px 22px rgba(48, 37, 31, .035);
+}
+
+.tm-summary > div {
+  padding: 16px;
+  border-radius: 10px;
+  background: #fcfaf6;
+}
+
+.tm-form {
+  border-radius: 11px;
+  gap: 17px;
+}
+
+.tm-request {
+  padding: 19px;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.tm-request:hover {
+  border-color: #d9cbb4;
+  box-shadow: 0 4px 14px rgba(48, 37, 31, .035);
+}
+
+.tm-request-description {
+  line-height: 1.7;
+}
+
+.tm-history-heading {
+  margin-top: 28px;
+}
+
+.tm-new-button,
+.tm-submit-button,
+.tm-cancel-button,
+.tm-refresh {
+  transition: background .2s, border-color .2s, transform .2s;
+}
+
+.tm-new-button:hover,
+.tm-submit-button:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 650px) {
+  .tm-panel {
+    grid-column: auto;
+    width: 100%;
+  }
+
+  .tm-summary {
+    gap: 9px;
+  }
+
+  .tm-summary > div {
+    padding: 12px;
+  }
+}
+
+/* RENTWISE — MAINTENANCE FINISHING DETAILS */
+
+.tm-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.tm-heading h2 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  color: #30251f;
+  font-size: 32px;
+}
+
+.tm-summary > div {
+  border: 1px solid #eee8df;
+  background: #fff;
+  border-radius: 10px;
+}
+
+.tm-form {
+  border: 1px solid #eae3d9;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tm-field input,
+.tm-field select,
+.tm-field textarea {
+  border: 1px solid #e7dfd4;
+  border-radius: 7px;
+  background: #fff;
+  color: #493b32;
+}
+
+.tm-field input:focus,
+.tm-field select:focus,
+.tm-field textarea:focus {
+  outline: none;
+  border-color: #b69a69;
+  box-shadow: 0 0 0 3px rgba(182, 154, 105, 0.12);
+}
+
+.tm-request {
+  border: 1px solid #eee8df;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tm-request:hover {
+  border-color: #d9cbb6;
+}
+
+.tm-resolution {
+  border-radius: 8px;
+  background: #f8f5ef;
+}
+
+@media (max-width: 600px) {
+  .tm-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

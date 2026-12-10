@@ -308,3 +308,173 @@
   .tenant-payment-detail-grid { grid-template-columns: 1fr; }
   .tenant-payment-modal { padding: 19px; }
 }
+
+/* RENTWISE — PAYMENTS PANEL REFINEMENT */
+.tenant-payments-panel {
+  border-radius: 13px;
+  box-shadow: 0 5px 22px rgba(48, 37, 31, .035);
+}
+
+.tenant-payments-heading {
+  padding-top: 26px;
+}
+
+.tenant-payment-summary-card {
+  padding: 17px;
+  border-radius: 10px;
+  transition: border-color .2s, transform .2s;
+}
+
+.tenant-payment-summary-card:hover {
+  transform: translateY(-2px);
+  border-color: #d9cbb4;
+}
+
+.tenant-payment-row {
+  transition: background .15s;
+}
+
+.tenant-payment-row:hover {
+  background: #fcfaf6;
+}
+
+.tenant-payment-refresh:hover,
+.tenant-payment-view:hover {
+  background: #f7f2e9;
+}
+
+.tenant-payment-modal {
+  box-shadow: 0 20px 60px rgba(34, 26, 20, .18);
+}
+
+@media (max-width: 520px) {
+  .tenant-payment-summary-card {
+    padding: 13px;
+  }
+}
+
+/* RENTWISE — PAYMENT HISTORY FINISHING DETAILS */
+
+.tenant-payments-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.tenant-payments-heading h2 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 32px;
+  color: #30251f;
+}
+
+.tenant-payment-records {
+  border: 1px solid #eee8df;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.tenant-payment-records-heading {
+  padding: 21px 23px;
+  border-bottom: 1px solid #f0ece6;
+}
+
+.tenant-payment-records-heading h3 {
+  color: #493b32;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tenant-payment-filters {
+  padding: 16px 22px;
+  background: #fcfbf9;
+  border-bottom: 1px solid #f0ece6;
+}
+
+.tenant-payment-search,
+.tenant-payment-filters select {
+  min-height: 42px;
+  border: 1px solid #e9e2d8;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.tenant-payment-search input {
+  color: #493b32;
+  font-size: 12px;
+}
+
+.tenant-payment-row {
+  padding: 18px 22px;
+  border-bottom: 1px solid #f1ede7;
+}
+
+.tenant-payment-row:last-child {
+  border-bottom: 0;
+}
+
+.tenant-payment-row-main strong {
+  color: #40332c;
+  font-size: 13px;
+}
+
+.tenant-payment-row-main span,
+.tenant-payment-row-main small,
+.tenant-payment-row-amount span,
+.tenant-payment-row-status small {
+  color: #968b80;
+  font-size: 11px;
+}
+
+.tenant-payment-row-amount strong {
+  color: #493b32;
+  font-size: 13px;
+}
+
+.tenant-payment-view {
+  width: 35px;
+  height: 35px;
+  border: 1px solid #e9e2d8;
+  border-radius: 7px;
+  background: #fff;
+  color: #806744;
+}
+
+.tenant-payment-view:hover {
+  background: #f5f0e8;
+}
+
+.tenant-payment-modal {
+  border: 1px solid #eee8df;
+  border-radius: 13px;
+}
+
+.tenant-payment-detail-grid > div {
+  padding: 13px;
+  border-radius: 7px;
+  background: #faf8f4;
+}
+
+.tenant-payment-detail-grid > div span {
+  color: #92877d;
+  font-size: 10px;
+}
+
+.tenant-payment-detail-grid > div strong {
+  color: #493b32;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+  .tenant-payment-row {
+    flex-wrap: wrap;
+  }
+
+  .tenant-payment-row-main {
+    min-width: calc(100% - 55px);
+  }
+
+  .tenant-payment-row-amount,
+  .tenant-payment-row-status {
+    margin-left: 48px;
+  }
+}

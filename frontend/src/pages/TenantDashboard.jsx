@@ -1,339 +1,122 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
-  ArrowRight,
-  Bell,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  CreditCard,
-  FileText,
-  House,
-  LogOut,
-  MapPin,
-  Wrench,
-  Wallet,
-  RefreshCw,
-  AlertCircle,
+  House, FileText, Wallet, CreditCard, Bell,
+  ArrowRight, RefreshCw, MapPin
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../services/api";
-import "../styles/tenant-dashboard.css";
-import TenantMaintenancePanel from "./TenantMaintenancePanel";
-import TenantPaymentsPanel from "./TenantPaymentsPanel";
 
-function formatMoney(value) {
-  const amount = Number(value || 0);
-  return new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+const money = (value) => new Intl.NumberFormat("en-KE", {
+  style: "currency", currency: "KES", maximumFractionDigits: 0,
+}).format(Number(value || 0));
 
-function formatDate(value) {
+const date = (value) => {
   if (!value) return "Not available";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not available";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "Not available" :
+    parsed.toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
+};
 
-  return new Intl.DateTimeFormat("en-KE", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
-
-function StatusBadge({ status }) {
-  const normalized = String(status || "pending").toLowerCase().replaceAll("_", " ");
-
-  return (
-    <span className={`tenant-status tenant-status--${normalized.replaceAll(" ", "-")}`}>
-      {normalized}
-    </span>
-  );
-}
-
-function EmptyState({ icon: Icon, title, description }) {
-  return (
-    <div className="tenant-empty">
-      <span className="tenant-empty__icon"><Icon size={21} /></span>
-      <strong>{title}</strong>
-      <p>{description}</p>
-    </div>
-  );
-}
-
-function TenantDashboard() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const [dashboard, setDashboard] = useState(null);
+export default function TenantDashboard() {
+  const { user } = useAuth();
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadDashboard() {
-      try {
-        setLoading(true);
-        setError("");
-        const data = await apiRequest("/tenant/dashboard");
-
-        if (active) {
-          setDashboard(data);
-        }
-      } catch (err) {
-        if (active) {
-          setError(err.message || "We couldn't load your dashboard.");
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
+  async function loadDashboard() {
+    try {
+      setLoading(true);
+      setError("");
+      setData(await apiRequest("/tenant/dashboard"));
+    } catch (err) {
+      setError(err.message || "Unable to load your dashboard.");
+    } finally {
+      setLoading(false);
     }
-
-    loadDashboard();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
   }
 
-  if (loading) {
-    return (
-      <main className="tenant-loading">
-        <span className="tenant-loader"><RefreshCw size={22} /></span>
-        <p>Preparing your RentWise dashboard...</p>
-      </main>
-    );
-  }
+  useEffect(() => { loadDashboard(); }, []);
 
-  if (error) {
-    return (
-      <main className="tenant-loading">
-        <span className="tenant-error-icon"><AlertCircle size={25} /></span>
-        <h2>We couldn't load your dashboard</h2>
-        <p>{error}</p>
-        <button className="tenant-primary-button" onClick={() => window.location.reload()}>
-          Try again
-        </button>
-      </main>
-    );
-  }
+  if (loading) return <div className="tenant-page-state"><RefreshCw className="tenant-spin" /> Loading your dashboard...</div>;
+  if (error) return <div className="tenant-page-state"><p>{error}</p><button onClick={loadDashboard}>Try again</button></div>;
 
-  const summary = dashboard?.summary || {};
-  const applications = dashboard?.applications || [];
-  const payments = dashboard?.recent_payments || [];
-  const maintenance = dashboard?.maintenance_requests || [];
-  const notifications = dashboard?.notifications || [];
-  const tenancy = dashboard?.tenancy;
+  const summary = data?.summary || {};
+  const applications = data?.applications || [];
+  const notifications = data?.notifications || [];
+  const tenancy = data?.tenancy;
   const property = tenancy?.property;
 
   return (
-    <main className="tenant-dashboard">
-      <header className="tenant-topbar">
-        <Link to="/" className="tenant-brand">
-          <span className="tenant-brand__mark"><House size={18} /></span>
-          <span>rentwise<span className="tenant-brand__dot">.</span></span>
-        </Link>
-
-        <nav className="tenant-topbar__nav" aria-label="Tenant navigation">
-          <a href="#overview" className="is-active">Overview</a>
-          <a href="#applications">Applications</a>
-          <a href="#payments">Payments</a>
-          <a href="#maintenance">Maintenance</a>
-        </nav>
-
-        <div className="tenant-account">
-          <span className="tenant-avatar">
-            {(user?.full_name || "T").charAt(0).toUpperCase()}
-          </span>
-          <span className="tenant-account__name">{user?.full_name || "Tenant"}</span>
-          <button className="tenant-logout" onClick={handleLogout} aria-label="Sign out">
-            <LogOut size={17} />
-          </button>
+    <div className="tenant-page">
+      <section className="tenant-page-welcome">
+        <div>
+          <span className="tenant-page-eyebrow">YOUR RENTWISE ACCOUNT</span>
+          <h2>Welcome back, <em>{(user?.full_name || "Tenant").split(" ")[0]}.</em></h2>
+          <p>Here's what's happening with your rental account.</p>
         </div>
-      </header>
+        <span className="tenant-page-date">{date(new Date().toISOString())}</span>
+      </section>
 
-      <div className="tenant-content" id="overview">
-        <section className="tenant-welcome">
-          <div>
-            <span className="tenant-eyebrow">TENANT PORTAL</span>
-            <h1>Good to see you, <em>{(user?.full_name || "Tenant").split(" ")[0]}.</em></h1>
-            <p>Here's an overview of your rental activity and account.</p>
+      <section className="tenant-overview-stats">
+        <article><span><House size={18} /></span><small>Active tenancy</small><strong>{summary.has_active_tenancy ? "Active" : "None"}</strong></article>
+        <article><span><FileText size={18} /></span><small>Applications</small><strong>{summary.total_applications ?? applications.length}</strong></article>
+        <article><span><Wallet size={18} /></span><small>Total paid</small><strong>{money(summary.total_paid)}</strong></article>
+        <article><span><CreditCard size={18} /></span><small>Outstanding balance</small><strong>{money(summary.outstanding_balance)}</strong></article>
+      </section>
+
+      <div className="tenant-overview-grid">
+        <section className="tenant-overview-card">
+          <div className="tenant-card-heading">
+            <div><span className="tenant-page-eyebrow">RENTAL INFORMATION</span><h3>Current tenancy</h3></div>
+            <Link to="/portal/tenant/tenancy">View details <ArrowRight size={15} /></Link>
           </div>
-          <div className="tenant-welcome__date">
-            <CalendarDays size={17} />
-            {formatDate(new Date().toISOString())}
-          </div>
-        </section>
-
-        <section className="tenant-stat-grid" aria-label="Account summary">
-          <article className="tenant-stat-card">
-            <span className="tenant-stat-card__icon"><House size={19} /></span>
-            <span className="tenant-stat-card__label">Active tenancy</span>
-            <strong>{summary.has_active_tenancy ? "Active" : "None"}</strong>
-            <span className="tenant-stat-card__note">
-              {summary.has_active_tenancy ? "You have an active tenancy" : "No active rental agreement"}
-            </span>
-          </article>
-
-          <article className="tenant-stat-card">
-            <span className="tenant-stat-card__icon"><FileText size={19} /></span>
-            <span className="tenant-stat-card__label">Applications</span>
-            <strong>{summary.total_applications ?? applications.length}</strong>
-            <span className="tenant-stat-card__note">
-              {summary.pending_applications ?? 0} awaiting review
-            </span>
-          </article>
-
-          <article className="tenant-stat-card">
-            <span className="tenant-stat-card__icon"><Wallet size={19} /></span>
-            <span className="tenant-stat-card__label">Total paid</span>
-            <strong>{formatMoney(summary.total_paid)}</strong>
-            <span className="tenant-stat-card__note">Recorded payments</span>
-          </article>
-
-          <article className="tenant-stat-card">
-            <span className="tenant-stat-card__icon"><CreditCard size={19} /></span>
-            <span className="tenant-stat-card__label">Outstanding balance</span>
-            <strong>{formatMoney(summary.outstanding_balance)}</strong>
-            <span className="tenant-stat-card__note">Based on recorded payments</span>
-          </article>
-        </section>
-
-        <section className="tenant-main-grid">
-          <article className="tenant-panel tenant-property-panel">
-            <div className="tenant-panel__heading">
+          {tenancy && property ? (
+            <div className="tenant-overview-property">
+              {property.image_url ? <img src={property.image_url} alt={property.property_name} /> : <span className="tenant-property-placeholder"><House size={28} /></span>}
               <div>
-                <span className="tenant-eyebrow">YOUR RENTAL</span>
-                <h2>Current tenancy</h2>
+                <h4>{property.property_name}</h4>
+                <p><MapPin size={14} /> {property.location}</p>
+                <strong>{money(property.monthly_rent)} <small>/ month</small></strong>
+                <span>Agreement: {date(tenancy.start_date)} – {date(tenancy.end_date)}</span>
               </div>
-              {tenancy && <StatusBadge status={tenancy.tenancy_status} />}
-            </div>
-
-            {tenancy && property ? (
-              <div className="tenant-property">
-                <div className="tenant-property__image">
-                  {property.image_url ? (
-                    <img src={property.image_url} alt={property.property_name} />
-                  ) : (
-                    <House size={34} />
-                  )}
-                </div>
-                <div className="tenant-property__details">
-                  <h3>{property.property_name}</h3>
-                  <p><MapPin size={15} /> {property.location}</p>
-                  <strong>{formatMoney(property.monthly_rent)} <span>/ month</span></strong>
-                  <div className="tenant-property__dates">
-                    <span>Start date: {formatDate(tenancy.start_date)}</span>
-                    <span>End date: {formatDate(tenancy.end_date)}</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <EmptyState
-                icon={House}
-                title="No active tenancy yet"
-                description="Once an application is approved and a tenancy is created, your rental details will appear here."
-              />
-            )}
-          </article>
-
-          <article className="tenant-panel tenant-notification-panel">
-            <div className="tenant-panel__heading">
-              <div>
-                <span className="tenant-eyebrow">UPDATES</span>
-                <h2>Notifications</h2>
-              </div>
-              <span className="tenant-count">
-                {summary.unread_notifications ?? notifications.filter((item) => !item.read_status).length}
-              </span>
-            </div>
-
-            {notifications.length ? (
-              <div className="tenant-notification-list">
-                {notifications.slice(0, 4).map((item) => (
-                  <div className="tenant-notification" key={item.notification_id}>
-                    <span className="tenant-notification__icon"><Bell size={16} /></span>
-                    <div>
-                      <p>{item.message}</p>
-                      <span>{formatDate(item.created_at)}</span>
-                    </div>
-                    {!item.read_status && <i aria-label="Unread" />}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={Bell}
-                title="You're all caught up"
-                description="New account updates and notifications will appear here."
-              />
-            )}
-          </article>
-        </section>
-
-        <section className="tenant-panel tenant-table-panel" id="applications">
-          <div className="tenant-panel__heading">
-            <div>
-              <span className="tenant-eyebrow">RENTAL ACTIVITY</span>
-              <h2>Your applications</h2>
-            </div>
-            <span className="tenant-section-count">{applications.length} total</span>
-          </div>
-
-          {applications.length ? (
-            <div className="tenant-table-wrap">
-              <table className="tenant-table">
-                <thead>
-                  <tr>
-                    <th>Property</th>
-                    <th>Location</th>
-                    <th>Date submitted</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {applications.map((application) => (
-                    <tr key={application.application_id}>
-                      <td>{application.property?.property_name || "Property"}</td>
-                      <td>{application.property?.location || "—"}</td>
-                      <td>{formatDate(application.application_date)}</td>
-                      <td><StatusBadge status={application.application_status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           ) : (
-            <EmptyState
-              icon={FileText}
-              title="No applications yet"
-              description="When you apply for a property, your application progress will be shown here."
-            />
+            <div className="tenant-overview-empty"><House size={24} /><strong>No active tenancy</strong><p>Your rental details will appear here when a tenancy is created.</p><Link to="/properties">Browse properties <ArrowRight size={14} /></Link></div>
           )}
         </section>
 
-        <section className="tenant-bottom-grid">
-          <TenantPaymentsPanel />
-
-          <TenantMaintenancePanel />
+        <section className="tenant-overview-card">
+          <div className="tenant-card-heading">
+            <div><span className="tenant-page-eyebrow">LATEST UPDATES</span><h3>Notifications</h3></div>
+            <Link to="/portal/tenant/notifications">View all <ArrowRight size={15} /></Link>
+          </div>
+          {notifications.length ? (
+            <div className="tenant-recent-list">
+              {notifications.slice(0, 4).map((item) => (
+                <div className="tenant-recent-item" key={item.notification_id}>
+                  <span><Bell size={16} /></span>
+                  <div><p>{item.message}</p><small>{date(item.created_at)}</small></div>
+                  {!item.read_status && <i />}
+                </div>
+              ))}
+            </div>
+          ) : <div className="tenant-overview-empty"><Bell size={23} /><strong>You're all caught up</strong><p>New account updates will appear here.</p></div>}
         </section>
-
-        <footer className="tenant-footer">
-          <span>rentwise<span className="tenant-brand__dot">.</span></span>
-          <p>Making rental living simpler.</p>
-        </footer>
       </div>
-    </main>
+
+      <section className="tenant-overview-card tenant-recent-applications">
+        <div className="tenant-card-heading">
+          <div><span className="tenant-page-eyebrow">RENTAL ACTIVITY</span><h3>Recent applications</h3></div>
+          <Link to="/portal/tenant/applications">All applications <ArrowRight size={15} /></Link>
+        </div>
+        {applications.length ? applications.slice(0, 5).map((item) => (
+          <div className="tenant-application-row" key={item.application_id}>
+            <div><strong>{item.property?.property_name || "Property application"}</strong><small>{item.property?.location || "Location unavailable"} · {date(item.application_date)}</small></div>
+            <span className={`tenant-app-status tenant-app-status--${String(item.application_status || "pending").toLowerCase().replaceAll("_", "-")}`}>{String(item.application_status || "pending").replaceAll("_", " ")}</span>
+          </div>
+        )) : <div className="tenant-overview-empty"><FileText size={23} /><strong>No applications yet</strong><p>Your submitted applications will appear here.</p><Link to="/properties">Explore properties <ArrowRight size={14} /></Link></div>}
+      </section>
+    </div>
   );
 }
-
-export default TenantDashboard;

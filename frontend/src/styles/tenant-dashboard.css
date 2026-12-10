@@ -679,3 +679,379 @@
     font-size: 10px;
   }
 }
+
+/* RENTWISE — TENANT DASHBOARD REFINEMENT */
+.tenant-dashboard {
+  background: #faf8f3;
+  min-height: 100vh;
+}
+
+.tenant-topbar {
+  background: rgba(255, 255, 255, .97);
+  border-bottom: 1px solid #e9e2d7;
+  box-shadow: 0 3px 18px rgba(48, 37, 31, .035);
+}
+
+.tenant-content {
+  width: min(1360px, 90%);
+  padding-top: 48px;
+}
+
+.tenant-welcome {
+  margin-bottom: 30px;
+}
+
+.tenant-welcome h1 {
+  letter-spacing: -1.3px;
+}
+
+.tenant-welcome__date {
+  border-radius: 30px;
+  background: #fff;
+}
+
+.tenant-stat-grid {
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.tenant-stat-card {
+  position: relative;
+  min-height: 160px;
+  padding: 22px;
+  border-radius: 13px;
+  box-shadow: 0 5px 20px rgba(48, 37, 31, .035);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.tenant-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(48, 37, 31, .07);
+}
+
+.tenant-stat-card__icon {
+  width: 39px;
+  height: 39px;
+  border-radius: 11px;
+}
+
+.tenant-main-grid,
+.tenant-bottom-grid {
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.tenant-panel,
+.tenant-payments-panel {
+  border-radius: 13px;
+  box-shadow: 0 5px 22px rgba(48, 37, 31, .035);
+}
+
+.tenant-panel {
+  padding: 25px;
+}
+
+.tenant-panel__heading {
+  margin-bottom: 22px;
+}
+
+.tenant-panel__heading h2,
+.tenant-payments-heading h2 {
+  letter-spacing: -.3px;
+}
+
+.tenant-property {
+  gap: 22px;
+}
+
+.tenant-property__image {
+  border-radius: 11px;
+}
+
+.tenant-property__details h3 {
+  line-height: 1.15;
+}
+
+.tenant-notification {
+  padding: 15px 0;
+}
+
+.tenant-table th {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.tenant-table td {
+  padding-top: 17px;
+  padding-bottom: 17px;
+}
+
+.tenant-footer {
+  margin-top: 12px;
+}
+
+@media (max-width: 1050px) {
+  .tenant-content {
+    width: 92%;
+  }
+}
+
+@media (max-width: 720px) {
+  .tenant-content {
+    width: 92%;
+    padding-top: 30px;
+  }
+
+  .tenant-welcome {
+    gap: 14px;
+  }
+
+  .tenant-stat-grid {
+    gap: 11px;
+  }
+
+  .tenant-stat-card {
+    min-height: 145px;
+    padding: 16px;
+  }
+
+  .tenant-panel {
+    padding: 19px;
+  }
+
+  .tenant-footer {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tenant-stat-card {
+    transition: none;
+  }
+
+  .tenant-stat-card:hover {
+    transform: none;
+  }
+}
+
+/* RENTWISE — TENANT SIDEBAR LAYOUT */
+.tenant-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 250px;
+  box-sizing: border-box;
+  padding: 28px 19px 20px;
+  background: #fff;
+  border-right: 1px solid #e9e2d7;
+}
+
+.tenant-sidebar__brand {
+  margin: 0 0 34px 5px;
+}
+
+.tenant-sidebar__profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px 10px;
+  margin-bottom: 30px;
+  border-radius: 10px;
+  background: #faf8f3;
+}
+
+.tenant-sidebar__profile > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tenant-sidebar__profile strong {
+  overflow: hidden;
+  color: #30251f;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-sidebar__profile > div > span {
+  color: #8c8177;
+  font-size: 10px;
+}
+
+.tenant-sidebar__label {
+  margin: 0 0 12px 11px;
+  color: #a78a59;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+}
+
+.tenant-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tenant-sidebar__nav a,
+.tenant-sidebar__bottom button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 45px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #75695e;
+  text-decoration: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.tenant-sidebar__nav a:hover,
+.tenant-sidebar__bottom button:hover {
+  background: #f7f2e9;
+  color: #30251f;
+}
+
+.tenant-sidebar__nav a:focus-visible,
+.tenant-sidebar__bottom button:focus-visible,
+.tenant-menu-toggle:focus-visible {
+  outline: 2px solid #b69a69;
+  outline-offset: 3px;
+}
+
+.tenant-sidebar__notification-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #b69a69;
+}
+
+.tenant-sidebar__bottom {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid #e9e2d7;
+}
+
+.tenant-sidebar__bottom button {
+  color: #8c5d50;
+}
+
+.tenant-sidebar__bottom p {
+  margin: 14px 10px 0;
+  color: #a49a90;
+  font-size: 10px;
+}
+
+.tenant-dashboard .tenant-content {
+  width: min(1360px, calc(100% - 310px));
+  margin-left: 250px;
+  padding: 48px 30px 28px;
+  box-sizing: border-box;
+}
+
+.tenant-mobile-header {
+  display: none;
+}
+
+.tenant-sidebar-overlay {
+  display: none;
+}
+
+@media (max-width: 1050px) {
+  .tenant-sidebar {
+    width: 225px;
+  }
+
+  .tenant-dashboard .tenant-content {
+    width: calc(100% - 225px);
+    margin-left: 225px;
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+}
+
+@media (max-width: 720px) {
+  .tenant-mobile-header {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 66px;
+    padding: 0 5%;
+    background: rgba(255, 255, 255, .97);
+    border-bottom: 1px solid #e9e2d7;
+  }
+
+  .tenant-mobile-header .tenant-brand {
+    font-size: 25px;
+  }
+
+  .tenant-menu-toggle {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #e9e2d7;
+    border-radius: 9px;
+    background: #fff;
+    color: #30251f;
+    cursor: pointer;
+  }
+
+  .tenant-sidebar {
+    width: min(285px, 84vw);
+    padding: 25px 18px 20px;
+    transform: translateX(-105%);
+    transition: transform .25s ease;
+    box-shadow: none;
+  }
+
+  .tenant-sidebar.is-open {
+    transform: translateX(0);
+    box-shadow: 12px 0 35px rgba(48, 37, 31, .12);
+  }
+
+  .tenant-sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(35, 27, 22, .38);
+  }
+
+  .tenant-dashboard .tenant-sidebar__brand {
+    display: inline-flex;
+  }
+
+  .tenant-dashboard .tenant-content {
+    width: 92%;
+    margin: 0 auto;
+    padding: 30px 0 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tenant-sidebar {
+    transition: none;
+  }
+}

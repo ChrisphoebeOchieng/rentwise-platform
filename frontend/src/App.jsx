@@ -21,6 +21,13 @@ import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminPropertiesPage from "./pages/admin/AdminPropertiesPage";
 import AdminApplicationsPage from "./pages/admin/AdminApplicationsPage";
 import AdminTenanciesPage from "./pages/admin/AdminTenanciesPage";
+import TenantLayout from "./components/tenant/TenantLayout";
+import TenantDashboard from "./pages/TenantDashboard";
+import TenantTenancyPage from "./pages/TenantTenancyPage";
+import TenantApplicationsPage from "./pages/TenantApplicationsPage";
+import TenantNotificationsPage from "./pages/TenantNotificationsPage";
+import TenantPaymentsPanel from "./pages/TenantPaymentsPanel";
+import TenantMaintenancePanel from "./pages/TenantMaintenancePanel";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import { getRoleRoute } from "./routes/roleRoutes";
 
@@ -53,6 +60,22 @@ function AppRoutes() {
         <Route path="maintenance" element={<LandlordMaintenancePage />} />
         <Route path="payments" element={<LandlordPaymentsPage />} />
         <Route path="profile" element={<LandlordProfilePage />} />
+      </Route>
+
+      <Route
+        path="/portal/tenant"
+        element={
+          <ProtectedRoute allowedRoles={["Tenant"]}>
+            <TenantLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<TenantDashboard />} />
+        <Route path="tenancy" element={<TenantTenancyPage />} />
+        <Route path="applications" element={<TenantApplicationsPage />} />
+        <Route path="payments" element={<TenantPaymentsPanel />} />
+        <Route path="maintenance" element={<TenantMaintenancePanel />} />
+        <Route path="notifications" element={<TenantNotificationsPage />} />
       </Route>
 
       <Route
